@@ -1,0 +1,112 @@
+services:
+  web:
+    image: ghcr.io/karakeep-app/karakeep:0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
+    container_name: karakeep-web
+    restart: unless-stopped
+    depends_on:
+      meilisearch:
+        condition: service_started
+      chrome:
+        condition: service_started
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:3000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    volumes:
+    - /mnt/media/system/karakeep:/data
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      MEILI_ADDR: http://karakeep-meilisearch:7700
+      BROWSER_WEB_URL: http://karakeep-chrome:9222
+      DATA_DIR: /data
+    networks:
+    - karakeep_internal
+    labels:
+      proxy.aliases: ${KARAKEEP_HOSTNAME:-karakeep.${DOMAIN}}
+      proxy.depends_on: meilisearch:service_started,chrome:service_started
+      proxy.#1: "port: 3000\nhomepage:\n  name: Karakeep\n  icon: '@walkxcode/karakeep.svg'\n  description: Bookmark archive\n  category: Productivity\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - DAC_OVERRIDE
+    - CHOWN
+    - FOWNER
+    - SETUID
+    - SETGID
+    profiles:
+    - karakeep
+    - all
+  chrome:
+    image: ghcr.io/karakeep-app/karakeep-chrome:158.0.8127.88-r1@sha256:4f23c2630fbcea09c4a8a5272490855f2dd25686017ab379fbec78615782782d
+    container_name: karakeep-chrome
+    restart: unless-stopped
+    init: true
+    labels:
+      proxy.exclude: proxy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - bash -c 'echo > /dev/tcp/127.0.0.1/9222'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    command:
+    - --disable-gpu
+    - --disable-dev-shm-usage
+    - --hide-scrollbars
+    - --disable-blink-features=AutomationControlled
+    - --window-size=1440,900
+    networks:
+    - karakeep_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    profiles:
+    - karakeep
+    - all
+  meilisearch:
+    image: getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
+    container_name: karakeep-meilisearch
+    user: 1000:1000
+    restart: unless-stopped
+    labels:
+      proxy.exclude: proxy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://127.0.0.1:7700/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    environment:
+      MEILI_NO_ANALYTICS: 'true'
+      MEILI_UPGRADE_DB: 'true'
+    volumes:
+    - ${DOCKER_DATA_DIR}/karakeep/meilisearch:/meili_data
+    networks:
+    - karakeep_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    profiles:
+    - karakeep
+    - all
+networks:
+  karakeep_internal:
+    driver: bridge
+

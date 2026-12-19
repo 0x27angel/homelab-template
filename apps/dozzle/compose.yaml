@@ -1,0 +1,31 @@
+services:
+  dozzle:
+    container_name: dozzle
+    restart: unless-stopped
+    image: amir20/dozzle:v11.6@sha256:1c9b6b9f6b020482ad79059733b78105dd4e66e349fe451e00e140e20462fc8c
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test:
+      - CMD
+      - /dozzle
+      - healthcheck
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${DOZZLE_HOSTNAME:-dozzle.${DOMAIN}}
+      proxy.#1: "port: 8080\nhomepage:\n  name: Dozzle\n  icon: '@selfhst/dozzle.svg'\n  description: Log viewer\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - dozzle
+    - all
+

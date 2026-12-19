@@ -1,0 +1,170 @@
+{
+  "horizon air": {
+    "keys": ["horizon"],
+    "name": "Horizon Air",
+    "primary": "#00315e",
+    "accent": "#00a9e0"
+  },
+  "jazz aviation": {
+    "keys": ["jazz"],
+    "name": "Jazz Aviation",
+    "primary": "#d40f14",
+    "accent": "#e8e8e8"
+  },
+  "air canada rouge": {
+    "keys": ["rouge"],
+    "name": "Air Canada Rouge",
+    "primary": "#d40f14",
+    "accent": "#e8e8e8"
+  },
+  "envoy air": {
+    "keys": ["envoy"],
+    "name": "Envoy Air",
+    "primary": "#0078d2",
+    "accent": "#e8e8e8"
+  },
+  "psa airlines": {
+    "keys": ["psa"],
+    "name": "PSA Airlines",
+    "primary": "#0078d2",
+    "accent": "#e8e8e8"
+  },
+  "piedmont airlines": {
+    "keys": ["piedmont"],
+    "name": "Piedmont Airlines",
+    "primary": "#0078d2",
+    "accent": "#e8e8e8"
+  },
+  "endeavor air": {
+    "keys": ["endeavor"],
+    "name": "Endeavor Air",
+    "primary": "#c8102e",
+    "accent": "#0a2240"
+  },
+  "gojet airlines": {
+    "keys": ["gojet"],
+    "name": "GoJet Airlines",
+    "primary": "#002244",
+    "accent": "#f5a623"
+  },
+  "commutair": {
+    "keys": ["commutair"],
+    "name": "CommutAir",
+    "primary": "#002244",
+    "accent": "#f5a623"
+  },
+  "mesa airlines": {
+    "keys": ["mesa"],
+    "name": "Mesa Airlines",
+    "primary": "#002244",
+    "accent": "#f5a623"
+  },
+  "republic airways": {
+    "keys": ["republic"],
+    "name": "Republic Airways",
+    "primary": "#002244",
+    "accent": "#f5a623"
+  },
+  "air wisconsin": {
+    "keys": ["wisconsin"],
+    "name": "Air Wisconsin",
+    "primary": "#0078d2",
+    "accent": "#e8e8e8"
+  },
+  "air transat": {
+    "keys": ["transat"],
+    "name": "Air Transat",
+    "primary": "#00b3f0",
+    "accent": "#172b54"
+  },
+  "sunwing airlines": {
+    "keys": ["sunwing"],
+    "name": "Sunwing Airlines",
+    "primary": "#f35c17",
+    "accent": "#e8e8e8"
+  },
+  "volaris": {
+    "keys": ["volaris"],
+    "name": "Volaris",
+    "primary": "#252525",
+    "accent": "#7fc31b"
+  },
+  "condor": {
+    "keys": ["condor"],
+    "name": "Condor",
+    "primary": "#f8ac00",
+    "accent": "#4e4a47"
+  },
+  "austrian airlines": {
+    "keys": ["austrian"],
+    "name": "Austrian Airlines",
+    "primary": "#d7211b",
+    "accent": "#93282b"
+  },
+  "tap air portugal": {
+    "keys": ["tap"],
+    "name": "TAP Air Portugal",
+    "primary": "#bfd730",
+    "accent": "#46a41a"
+  },
+  "sichuan airlines": {
+    "keys": ["sichuan"],
+    "name": "Sichuan Airlines",
+    "primary": "#d4040c",
+    "accent": "#e8e8e8"
+  },
+  "fedex express": {
+    "keys": ["fedex"],
+    "name": "FedEx Express",
+    "primary": "#4d148c",
+    "accent": "#ff6600"
+  },
+  "united parcel": {
+    "keys": ["united parcel", "ups"],
+    "name": "UPS Airlines",
+    "primary": "#351c15",
+    "accent": "#ffb500"
+  },
+  "cargojet": {
+    "keys": ["cargojet"],
+    "name": "Cargojet",
+    "primary": "#d40000",
+    "accent": "#141414"
+  },
+  "amazon prime air": {
+    "keys": ["prime air", "amazon"],
+    "name": "Amazon Prime Air",
+    "primary": "#232f3e",
+    "accent": "#ff9900"
+  },
+  "kalitta air": {
+    "keys": ["kalitta"],
+    "name": "Kalitta Air",
+    "primary": "#0033a0",
+    "accent": "#d52b1e"
+  },
+  "assistant air": {
+    "keys": ["assistant"],
+    "name": "Assistant Air",
+    "primary": "#091d60",
+    "accent": "#ffb81d"
+  },
+  "polar air cargo": {
+    "keys": ["polar"],
+    "name": "Polar Air Cargo",
+    "primary": "#091d60",
+    "accent": "#ffb81d"
+  },
+  "cargolux": {
+    "keys": ["cargolux"],
+    "name": "Cargolux",
+    "primary": "#d40000",
+    "accent": "#1a1a1a"
+  },
+  "dhl aviation": {
+    "keys": ["dhl", "west atlantic"],
+    "name": "DHL Aviation",
+    "primary": "#ffcc00",
+    "accent": "#d40511"
+  }
+}

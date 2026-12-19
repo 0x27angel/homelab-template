@@ -1,0 +1,40 @@
+services:
+  tinywebui:
+    image: marcellm01/tinywebui:v0.2.2-light@sha256:c50e98bf6b69236a42566abdfe88e4e7609722174caf73c35584c5bd86dc7dc5
+    container_name: tinywebui
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      TINYWEBUI_CONFIG: /config/tinywebui.config.json
+      TINYWEBUI_SECRETS: /data/tinywebui.secrets.json
+      TINYWEBUI_BASE_URL: https://hermes-api.${DOMAIN}/v1
+    volumes:
+    - ./config:/config
+    - ../../data/tinywebui:/data
+    labels:
+      proxy.tinywebui: "port: 7777\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: TinyWebUI\n  description: Lightweight chat front-end (trial) on the Assistant agent\n  category: AI\n"
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:7777/readyz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    profiles:
+    - tinywebui
+    - all
+

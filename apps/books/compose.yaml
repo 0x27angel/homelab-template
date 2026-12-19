@@ -1,0 +1,44 @@
+services:
+  shelfmark:
+    image: ghcr.io/calibrain/shelfmark:v1.8.0@sha256:651adb415c529b5e0764522a28fcae0f1a4f41c1ae3ef7df1052a97b9762a733
+    container_name: shelfmark
+    read_only: true
+    environment:
+      PUID: 1000
+      PGID: 1000
+    restart: unless-stopped
+    cap_drop:
+    - ALL
+    cap_add:
+    - SETUID
+    - SETGID
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    tmpfs:
+    - /tmp
+    - /tmp/shelfmark:uid=1000,gid=1000,mode=0750
+    - /var/log/shelfmark:uid=1000,gid=1000,mode=0750
+    - /home/shelfmark:uid=1000,gid=1000,mode=0750
+    volumes:
+    - /mnt/media/torrents:/torrents
+    - /mnt/media/books/ingest:/books/ingest
+    - /mnt/media/audiobooks:/abooks
+    - ${DOCKER_DATA_DIR}/shelfmark/config:/config
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8084/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${BOOKS_HOSTNAME:-books.${DOMAIN}}
+      proxy.#1: "port: 8084\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000027\" data-domains=\"books.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Shelfmark\n  icon: '@selfhst/shelfmark.svg'\n  description: Book and audiobook requester\n  category: Media\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - books
+    - all
+

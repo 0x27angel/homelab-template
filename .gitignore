@@ -1,0 +1,5 @@
+.env
+apps/*/.env
+**/.env
+*.swp
+.DS_Store

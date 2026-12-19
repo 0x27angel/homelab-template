@@ -1,0 +1,205 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+    - NET_ADMIN
+    devices:
+    - /dev/net/tun:/dev/net/tun
+    volumes:
+    - ./wg0.conf:/gluetun/wireguard/wg0.conf:ro
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - VPN_SERVICE_PROVIDER=custom
+    - VPN_TYPE=wireguard
+    - FIREWALL_INPUT_PORTS=8080,9696
+    - FIREWALL_VPN_INPUT_PORTS=10399
+    - FIREWALL_OUTBOUND_SUBNETS=${FIREWALL_OUTBOUND_SUBNETS:-192.168.0.0/16,172.16.0.0/12,10.0.0.0/8}
+    - TZ=${TZ}
+    ports:
+    - 10399:10399
+    - 127.0.0.1:18080:8080
+    - 8080:8080
+    - 5010:5010
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: proxy
+    profiles:
+    - arr
+    - all
+  qbittorrent:
+    image: ghcr.io/hotio/qbittorrent:release-5.2.4@sha256:2d8325e9905ca7f642b814037193b2f67ac7b609f5b9fb2972057d5527913f33
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8080/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      proxy.aliases: ${ARR_QBT_HOSTNAME:-qbt.${DOMAIN}}
+      proxy.depends_on: gluetun:service_healthy
+      proxy.stop_timeout: 30s
+      proxy.#1: "port: 8080\nhomepage:\n  name: qBittorrent\n  icon: '@selfhst/qbittorrent.svg'\n  description: Torrent client\n  category: Torrenting\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    environment:
+    - PUID=1000
+    - PGID=1000
+    - UMASK=002
+    - TZ=${TZ}
+    volumes:
+    - ${DOCKER_DATA_DIR}/qbittorrent/config:/config
+    - /mnt/media/torrents:/torrents
+    - /mnt/media/books:/books
+    - /mnt/media/audiobooks:/abooks
+    - /mnt/media:/media
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+  qui:
+    image: ghcr.io/autobrr/qui:v1.38.0@sha256:d982e001610d0f9ba71e77b3b60e609fa249273e4bb60dcc61711c4ecf9c392e
+    container_name: qui
+    restart: unless-stopped
+    user: 1000:1000
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - ${DOCKER_DATA_DIR}/qui/config:/config
+    expose:
+    - '7476'
+    labels:
+      proxy.aliases: ${ARR_QUI_HOSTNAME:-qui.${DOMAIN}}
+      proxy.#1: "port: 7476\nhomepage:\n  name: Qui\n  icon: '@selfhst/autobrr.svg'\n  description: Torrent UI\n  category: Torrenting\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget --no-verbose --tries=1 --spider http://127.0.0.1:7476/health || exit 1
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+  prowlarr:
+    image: ghcr.io/hotio/prowlarr:release-3.0.2.5780@sha256:275c075cf2eb31d97fb1dec650872be0fd0deedd3fd32dd1dc2ee526f53d9225
+    container_name: prowlarr
+    restart: unless-stopped
+    ports:
+    - 127.0.0.1:9696:9696
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:9696/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    environment:
+    - PUID=1000
+    - PGID=1000
+    - UMASK=002
+    - TZ=${TZ}
+    volumes:
+    - ${DOCKER_DATA_DIR}/prowlarr/config:/config
+    labels:
+      proxy.aliases: ${ARR_PROWLARR_HOSTNAME:-prowlarr.${DOMAIN}}
+      proxy.#1: "port: 9696\nhomepage:\n  name: Prowlarr\n  icon: '@selfhst/prowlarr.svg'\n  description: Torrent indexer manager\n  category: Torrenting\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+  trawl-redis:
+    image: redis:8.8-alpine@sha256:c027ae0f677dcf73d74038256f5b88c9ba7b11ccbfae97e96a9f091208d36125
+    container_name: trawl-redis
+    labels:
+      proxy.exclude: proxy
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no
+    volumes:
+    - ${DOCKER_DATA_DIR}/trawl/redis:/data
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+  trawl:
+    image: ghcr.io/germondai/trawl:2.0.1@sha256:75f2a84f57b366666cfa27b641927308312c8348f7b7531ca17cfe7c20e0f6d9
+    container_name: trawl
+    restart: unless-stopped
+    shm_size: 1gb
+    depends_on:
+      trawl-redis:
+        condition: service_started
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8191/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s
+    environment:
+      REDIS_URL: redis://trawl-redis:6379
+    expose:
+    - '8191'
+    labels:
+      proxy.aliases: ${ARR_TRAWL_HOSTNAME:-trawl.${DOMAIN}}
+      proxy.depends_on: trawl-redis:service_started
+      proxy.#1: "port: 8191\nhomepage:\n  name: Trawl\n  icon: '@selfhst/flaresolverr.svg'\n  description: Cloudflare-bypass scraper proxy\n  category: Torrenting\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+  mousehole:
+    image: tmmrtn/mousehole:latest@sha256:2fc02b12362581e60bfd6adba788bda9eda93f8f31ed089581eeabcee4518b0d
+    container_name: mousehole
+    restart: unless-stopped
+    user: 1000:1000
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - mousehole:/var/lib/mousehole
+    labels:
+      proxy.aliases: ${ARR_MOUSE_HOSTNAME:-mouse.${DOMAIN}}
+      proxy.depends_on: gluetun:service_healthy
+      proxy.#1: "port: 5010\nhomepage:\n  name: Mousehole\n  icon: '@walkxcode/mousehole-dark.svg'\n  description: IP updater for MAM\n  category: Torrenting\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - arr
+    - all
+volumes:
+  mousehole: null
+

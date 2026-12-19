@@ -1,0 +1,7 @@
+/* Glance global type scale override
+   Glance anchors all font sizes (rem) to :root font-size = 10px.
+   Bump to 12px => +20% across the whole dashboard (h5 12->14.4px, h3 15->18px).
+   Tune by editing the number below; glance reloads config on save. */
+:root {
+  font-size: 12px !important;
+}

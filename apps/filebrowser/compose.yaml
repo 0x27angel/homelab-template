@@ -1,0 +1,34 @@
+services:
+  filebrowser:
+    image: ghcr.io/gtsteffaniak/filebrowser:1.5.0-stable@sha256:fc213590ebc090cb8205125cd3ecdfa9066b9ed4a0b53fe2570972d6a3379e73
+    container_name: filebrowser
+    environment:
+    - FILEBROWSER_ADMIN_PASSWORD=${FILEBROWSER_ADMIN_PASSWORD:-}
+    restart: unless-stopped
+    user: 1000:1000
+    volumes:
+    - /mnt/media:/srv
+    - ${DOCKER_DATA_DIR}/filebrowser/filebrowser.db:/home/filebrowser/data/database.db
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:80/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${FILEBROWSER_HOSTNAME:-files.${DOMAIN}}
+      proxy.#1: "port: 80\nhomepage:\n  name: Filebrowser\n  icon: '@walkxcode/filebrowser.svg'\n  description: Web file manager\n  category: Productivity\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /home/filebrowser/tmp:uid=1000,gid=1000
+    profiles:
+    - filebrowser
+    - all
+

@@ -1,0 +1,38 @@
+services:
+  zigbee2mqtt:
+    image: koenkk/zigbee2mqtt:2.14.4@sha256:c8148d9f81561af71078b4d74515911748366c32ca6e8a722923b6d2e53ec76a
+    container_name: zigbee2mqtt
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+    devices:
+    - ${ZIGBEE_DEVICE:-/dev/ttyUSB0}:/dev/ttyUSB0
+    user: 1000:1000
+    group_add:
+    - '27'
+    volumes:
+    - ${DOCKER_DATA_DIR}/zigbee2mqtt:/app/data
+    ports:
+    - 127.0.0.1:8088:8080
+    labels:
+      proxy.aliases: ${ZIGBEE2MQTT_HOSTNAME:-z2m.${DOMAIN}}
+      proxy.#1: "port: 8080\nmiddlewares:\n  cidr_whitelist:\n    allow:\n    - 127.0.0.1\n    - 10.0.0.0/8\n    - 100.64.0.0/10\n    status_code: 403\n    message: Access denied\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Zigbee2MQTT\n  icon: '@selfhst/zigbee2mqtt.svg'\n  description: Zigbee network UI — devices, map, pairing\n  category: Home\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    profiles:
+    - zigbee2mqtt
+    - all
+

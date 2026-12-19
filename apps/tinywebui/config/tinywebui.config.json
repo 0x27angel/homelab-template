@@ -1,0 +1,23 @@
+{
+  "authMode": "multiuser",
+  "model": "assistant",
+  "autoTitle": false,
+  "connectors": [
+    {
+      "id": "hermes",
+      "label": "Hermes",
+      "baseUrl": "https://hermes-api.example.com/v1",
+      "apiKey": "${OPENAI_API_KEY}",
+      "models": [
+        {
+          "id": "assistant",
+          "label": "Assistant",
+          "model": "assistant",
+          "description": "Assistant agent (tools, skills and memory run server-side in Hermes)"
+        }
+      ]
+    }
+  ],
+  "models": [],
+  "systemPrompt": ""
+}

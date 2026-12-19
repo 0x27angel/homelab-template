@@ -1,0 +1,39 @@
+services:
+  monicahq-mcp:
+    build:
+      context: ./src
+    image: monicahq-mcp:1.1.0
+    container_name: monicahq-mcp
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      MONICA_API_URL: ${MONICA_API_URL}
+      MCP_AUTH_ENABLED: 'false'
+      SPRING_APPLICATION_JSON: '{"spring.main.web-application-type":"reactive","server.port":8080}'
+      TZ: ${TZ}
+    ports:
+    - 127.0.0.1:8085:8080
+    command:
+    - --web
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -f http://localhost:8080/actuator/health || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    profiles:
+    - monicahq-mcp
+    - all
+

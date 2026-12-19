@@ -1,0 +1,23 @@
+name: crowdsecurity/whitelists
+description: "Whitelist events from private networks and documentation ranges"
+whitelist:
+  reason: "private address ranges; add your own trusted WAN address in a local override if needed"
+  ip:
+    - "::1"
+  cidr:
+    - "127.0.0.0/8"
+    - "192.168.0.0/16"
+    - "10.0.0.0/8"
+    - "172.16.0.0/12"
+    # Tailscale CGNAT range (devices on your tailnet).
+    - "100.64.0.0/10"
+  expression:
+    # Stremio addon browsing legitimately produces dozens of non-static
+    # requests in seconds (catalog/meta/subtitle JSON + posters), which can
+    # trip crowdsecurity/http-crawl-non_statics. These paths are token-scoped
+    # JSON/image APIs; this only removes them from the log-scenario pipeline
+    # (in-band AppSec rules are evaluated separately).
+    # NB: `matches` (regex, unanchored), not `in` — expr in this CrowdSec build
+    # rejects string-in-string; the `in` example in the stock file is stale.
+    - "evt.Parsed.request matches \"/stremio/\""
+    - "evt.Parsed.request matches \"/poster-cache/\""

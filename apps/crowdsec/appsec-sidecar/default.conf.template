@@ -1,0 +1,57 @@
+# AppSec header bridge.
+#
+# godoxy v0.32.4 does not send CrowdSec 1.8's required `X-Crowdsec-Appsec-Api-Key`
+# header, so AppSec answered every call with 401 "missing API key" and the WAF
+# silently stopped inspecting (17,269 rejections/day, 2026-11-07).
+#
+# godoxy -> 127.0.0.1:7423 (this proxy) -> 127.0.0.1:7424 (crowdsec AppSec)
+#
+# ${CROWDSEC_APPSEC_KEY} is substituted by the image's envsubst at container
+# start from the sops-rendered env file; the value is never written to disk here.
+# Captures the headers godoxy forwards so the bridge can build the AppSec IP
+# header from the real client address rather than from godoxy's loopback peer.
+log_format appsec_probe 'peer=$remote_addr uri="$request_uri" verb=$request_method '
+                         'appsec_uri_hdr="$http_x_crowdsec_appsec_uri" '
+                         'appsec_verb_hdr="$http_x_crowdsec_appsec_verb" '
+                         'appsec_ip_hdr="$http_x_crowdsec_appsec_ip" '
+                         'xff="$http_x_forwarded_for" xri="$http_x_real_ip" cfip="$http_cf_connecting_ip"';
+access_log /var/log/nginx/appsec-probe.log appsec_probe;
+
+# godoxy v0.32.4 sends no X-Crowdsec-Appsec-Ip either, and AppSec refuses to
+# evaluate a request without it. Prefer a real client IP if a future godoxy
+# version forwards one; otherwise fall back to the peer address (godoxy is
+# host-net, so that is loopback). Inline blocking works either way; only ban
+# attribution is limited by the missing client IP.
+map $http_x_crowdsec_appsec_ip $appsec_client_ip {
+    ""      $remote_addr;
+    default $http_x_crowdsec_appsec_ip;
+}
+
+# AppSec 1.8 needs Uri and Verb (NOT "Method" - that name is rejected as missing)
+# and answers 500 with an empty body when either is absent. godoxy v0.32.4 DOES
+# send both, even though the transport line is a rewritten `GET /`, so pass them
+# through verbatim. No fallback to $request_uri on purpose: a silent `/` would
+# make the WAF judge the wrong path instead of failing where it can be seen.
+map $http_x_crowdsec_appsec_uri  $appsec_uri  { default $http_x_crowdsec_appsec_uri;  }
+map $http_x_crowdsec_appsec_verb $appsec_verb { default $http_x_crowdsec_appsec_verb; }
+
+server {
+    listen 127.0.0.1:7423;
+    server_name _;
+
+    client_max_body_size 0;
+
+    location / {
+        proxy_pass http://127.0.0.1:7424;
+        proxy_http_version 1.1;
+        proxy_set_header X-Crowdsec-Appsec-Api-Key ${APPSEC_API_KEY};
+        proxy_set_header X-Crowdsec-Appsec-Ip $appsec_client_ip;
+        proxy_set_header X-Crowdsec-Appsec-Uri $appsec_uri;
+        proxy_set_header X-Crowdsec-Appsec-Verb $appsec_verb;
+        proxy_set_header X-Crowdsec-Appsec-Host $host;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_read_timeout 10s;
+        proxy_connect_timeout 5s;
+    }
+}

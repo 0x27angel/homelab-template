@@ -1,0 +1,55 @@
+services:
+  zerobyte:
+    image: ghcr.io/nicotsx/zerobyte:v0.46.0@sha256:6716f979d7bdc5116943304171a86cc2b6292d667ea7c4cdda31953fa5c3f96d
+    container_name: zerobyte
+    restart: unless-stopped
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:4096/ || exit 1; stat /mnt/backup/primary/config >/dev/null 2>&1 || exit 1; stat /mnt/media >/dev/null 2>&1 || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    cap_drop:
+    - ALL
+    cap_add:
+    - SYS_ADMIN
+    user: 1000:1000
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /var/tmp
+    - /root
+    devices:
+    - /dev/fuse:/dev/fuse
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - PROVISIONING_PATH=/config/provisioning.json
+    - WEBHOOK_ALLOWED_ORIGINS=http://ntfy
+    - TZ=${TZ}
+    volumes:
+    - type: tmpfs
+      target: /var/lib/zerobyte/restic
+      tmpfs:
+        size: 512m
+        mode: 0o1777
+    - ./provisioning.json:/config/provisioning.json:ro
+    - ${DOCKER_DATA_DIR}/zerobyte:/var/lib/zerobyte
+    - /etc/localtime:/etc/localtime:ro
+    - /mnt/backup:/mnt/backup
+    - ${DOCKER_DIR}:/backup/homelab:ro
+    - /mnt/media:/mnt/media:ro
+    - ${DOCKER_DIR}:/backup/owner-home:ro
+    - /tmp/b2-restore-staging:/restore-staging
+    labels:
+      proxy.aliases: ${ZEROBYTE_HOSTNAME:-backup.${DOMAIN}}
+      proxy.#1: "port: 4096\nhomepage:\n  name: Zerobyte\n  icon: '@selfhst/zerobyte.svg'\n  description: Backup management\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - zerobyte
+    - all
+

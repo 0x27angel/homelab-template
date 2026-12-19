@@ -1,0 +1,29 @@
+services:
+  learn:
+    image: nginx:1.31.3-alpine@sha256:4a73073bd557c65b759505da037898b61f1be6cbcc3c2c3aeac22d2a470c1752
+    container_name: learn
+    restart: unless-stopped
+    security_opt:
+    - no-new-privileges:true
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /var/cache/nginx
+    - /var/run
+    volumes:
+    - ${DOCKER_DATA_DIR}/learn:/usr/share/nginx/html:ro
+    labels:
+      proxy.aliases: ${LEARN_HOSTNAME:-learn.${DOMAIN}}
+      proxy.#1: "port: 80\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Learn\n  icon: https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/svg/1f393.svg\n  description: Self-hosted courses (mermaid diagrams, super-hermes)\n  category: Learning\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:80/ || exit 1
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    profiles:
+    - learn
+    - all
+

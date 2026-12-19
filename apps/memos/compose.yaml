@@ -1,0 +1,32 @@
+services:
+  memos:
+    image: neosmemo/memos:26.11.3@sha256:544d36b5f2a0747addb16e320bd601fddf626e29d71ddcbd371c3443c2636274
+    container_name: memos
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      MEMOS_PORT: '5230'
+      MEMOS_DRIVER: sqlite
+      MEMOS_INSTANCE_URL: https://${MEMOS_HOSTNAME:-memos.${DOMAIN}}
+    volumes:
+    - ${DOCKER_DATA_DIR}/memos:/var/opt/memos
+    - ./config:/etc/memos/config:ro
+    expose:
+    - 5230
+    labels:
+      proxy.aliases: ${MEMOS_HOSTNAME:-memos.${DOMAIN}}
+      proxy.#1: "port: 5230\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Memos\n  icon: https://raw.githubusercontent.com/usememos/memos/26.11.3/web/public/logo.svg\n  description: Private memo & note timeline\n  category: Personal\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -q -O /dev/null http://127.0.0.1:5230/healthz || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - memos
+    - all
+

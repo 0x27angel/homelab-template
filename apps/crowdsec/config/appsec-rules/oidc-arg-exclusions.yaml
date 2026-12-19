@@ -1,0 +1,38 @@
+# Scoped CRS exclusions for the OIDC IdP surface (owner/homelab#199).
+#
+# Every interactive login mints fresh random `nonce`, `state` and `code_challenge` values.
+# A random token occasionally contains a substring CRS reads as an attack (942100
+# libinjection on `1c`, 932260 RCE on `EVal`), and every request on the Godoxy -> AppSec
+# hop carries `Host: 127.0.0.1`, which trips 920350 (5 pts) and pushes a lone low-score
+# hit over the inbound anomaly threshold.
+#
+# Scope is deliberately narrow:
+#   - only the two IdP redirect endpoints, matched exactly (login POSTs land on
+#     /interaction/<uuid>/login and stay fully inspected);
+#   - only the four correlation parameters, only for 942100 and 932260;
+#   - 920350 is suppressed only when the Host header is a loopback literal.
+# No rule is disabled globally.
+name: local/oidc-arg-exclusions
+seclang_rules:
+  # --- 920350: numeric/loopback Host on the internal proxy -> AppSec hop --------------
+  - SecRule REQUEST_HEADERS:Host "@rx ^(127\.0\.0\.1|\[::1\]|localhost)(:[0-9]+)?$" "id:1990001,phase:1,pass,nolog,noauditlog,ctl:ruleRemoveById=920350"
+
+  # --- nonce -------------------------------------------------------------------------
+  - SecRule REQUEST_URI "@rx ^/(authorize|interaction)/?($|\?)" "id:1990010,phase:1,pass,nolog,noauditlog,chain"
+  - SecRule ARGS:nonce "@rx .*" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:nonce,ctl:ruleRemoveTargetById=932260;ARGS:nonce"
+
+  # --- state -------------------------------------------------------------------------
+  - SecRule REQUEST_URI "@rx ^/(authorize|interaction)/?($|\?)" "id:1990011,phase:1,pass,nolog,noauditlog,chain"
+  - SecRule ARGS:state "@rx .*" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:state,ctl:ruleRemoveTargetById=932260;ARGS:state"
+
+  # --- code_challenge -----------------------------------------------------------------
+  - SecRule REQUEST_URI "@rx ^/(authorize|interaction)/?($|\?)" "id:1990012,phase:1,pass,nolog,noauditlog,chain"
+  - SecRule ARGS:code_challenge "@rx .*" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:code_challenge,ctl:ruleRemoveTargetById=932260;ARGS:code_challenge"
+
+  # --- code_challenge_method -----------------------------------------------------------
+  - SecRule REQUEST_URI "@rx ^/(authorize|interaction)/?($|\?)" "id:1990013,phase:1,pass,nolog,noauditlog,chain"
+  - SecRule ARGS:code_challenge_method "@rx .*" "t:none,ctl:ruleRemoveTargetById=942100;ARGS:code_challenge_method,ctl:ruleRemoveTargetById=932260;ARGS:code_challenge_method"
+
+  # --- nuvio2 PWA runtime config: legit /nuvio.env.js trips 930130 on the ".env" substring
+  # Static asset referenced by index.html; exact-filename scope, no other rule touched.
+  - SecRule REQUEST_FILENAME "@rx ^/nuvio\.env\.js$" "id:1990100,phase:1,pass,nolog,noauditlog,ctl:ruleRemoveById=930130"

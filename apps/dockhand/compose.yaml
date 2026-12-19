@@ -1,0 +1,34 @@
+services:
+  dockhand:
+    image: fnsys/dockhand:latest@sha256:29d4183d8aef2cc7fbc50750fa11434ec331e044647288ae47fe15260e68a44c
+    container_name: dockhand
+    restart: unless-stopped
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - ${DOCKER_DATA_DIR}/dockhand:/app/data
+    expose:
+    - 3000
+    labels:
+      proxy.aliases: ${DOCKHAND_HOSTNAME:-dockhand.${DOMAIN}}
+      proxy.#1: "port: 3000\nhomepage:\n  name: Dockhand\n  icon: '@selfhst/dockhand.webp'\n  description: Docker management UI\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:3000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    cap_drop:
+    - ALL
+    cap_add:
+    - CAP_DAC_OVERRIDE
+    read_only: true
+    tmpfs:
+    - /tmp
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - dockhand
+    - all
+

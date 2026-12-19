@@ -1,0 +1,23 @@
+source: file
+filenames:
+  - /var/log/godoxy/entrypoint.log
+labels:
+  type: nginx
+exclude_regexps:
+  - ".*/api/v1/favicon.*"
+
+---
+source: file
+filename: /var/log/auth.log
+labels:
+  type: syslog
+
+---
+source: appsec
+listen_addr: 0.0.0.0:7424
+appsec_configs:
+  - local/oidc-exclusions
+  - crowdsecurity/combined
+  - crowdsecurity/crs
+labels:
+  type: appsec

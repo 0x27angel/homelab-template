@@ -1,0 +1,45 @@
+services:
+  tinysearch:
+    image: marcellm01/tinysearch:v0.7.1@sha256:5bfe5409eb36974147218cccf834628b5449afcdbbe6e3c6f8a67b8bf6b21f96
+    container_name: tinysearch
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: '8000'
+      TINYSEARCH_SEARCH_BACKEND: searxng
+      SEARXNG_URL: http://searxng:8080/search
+      TINYSEARCH_ACTIVITY: 'off'
+    volumes:
+    - ../../data/tinysearch/models:/data/models
+    ports:
+    - 127.0.0.1:18000:8000
+    labels:
+      proxy.exclude: 'true'
+    shm_size: 1gb
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request,json;r=urllib.request.Request('http://127.0.0.1:8000/mcp',data=json.dumps({'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2025-03-26','capabilities':{},'clientInfo':{'name':'hc','version':'0'}}}).encode(),headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'});urllib.request.urlopen(r,timeout=5)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    security_opt:
+    - no-new-privileges:true
+    cap_add:
+    - SETUID
+    - SETGID
+    cap_drop:
+    - ALL
+    profiles:
+    - tinysearch
+    - all
+

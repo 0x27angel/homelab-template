@@ -1,0 +1,40 @@
+services:
+  silverbullet:
+    image: ghcr.io/silverbulletmd/silverbullet:3.0.1@sha256:c6604f0daef79a842bbee366abb843f88723c4b0504549078da56778a9d854b4
+    container_name: silverbullet
+    restart: unless-stopped
+    environment:
+    - SB_AUTH_TOKEN=${SB_AUTH_TOKEN:-}
+    volumes:
+    - ${DOCKER_DATA_DIR}/silverbullet/data:/data
+    - ${DOCKER_DATA_DIR}/silverbullet/brain:/data/spaces/brain
+    ports:
+    - 127.0.0.1:3011:3000
+    labels:
+      proxy.aliases: ${SILVERBULLET_HOSTNAME:-brain.${DOMAIN}}
+      proxy.#1: "port: 3000\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Brain\n  description: Obsidian brain vault via SilverBullet\n  category: Productivity\n"
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - SETUID
+    - SETGID
+    - DAC_OVERRIDE
+    tmpfs:
+    - /tmp
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:3000/.instance
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    profiles:
+    - silverbullet
+    - all
+

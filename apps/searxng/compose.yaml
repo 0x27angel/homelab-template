@@ -1,0 +1,35 @@
+services:
+  searxng:
+    image: searxng/searxng:2026.12.18-2396f9f9c@sha256:fac7b5e8227f41df60aaaa8126b049d69d0a4aa965dfef7dda92785ca497e460
+    container_name: searxng
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    tmpfs:
+    - /tmp
+    volumes:
+    - ${DOCKER_DATA_DIR}/searxng:/etc/searxng
+    environment:
+      SEARXNG_BASE_URL: https://${SEARXNG_HOSTNAME:-search.${DOMAIN}}/
+      SEARXNG_LIMITER: 'false'
+      SEARXNG_ENABLE_JSON: 'true'
+      SEARXNG_METHOD: GET
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:8080/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${SEARXNG_HOSTNAME:-search.${DOMAIN}}
+      proxy.#1: "port: 8080\nhomepage:\n  name: SearXNG\n  icon: '@selfhst/searxng.svg'\n  description: Metasearch\n  category: Productivity\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    profiles:
+    - searxng
+    - all
+

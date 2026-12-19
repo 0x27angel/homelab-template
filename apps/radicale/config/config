@@ -1,0 +1,20 @@
+# Radicale config for the homelab stack.
+# Mounted at /config/config (the image's default --config path).
+
+[server]
+hosts = 0.0.0.0:5232
+
+[auth]
+type = htpasswd
+htpasswd_filename = /config/users
+htpasswd_encryption = bcrypt
+
+[rights]
+type = from_file
+file = /config/rights
+
+[storage]
+filesystem_folder = /data/collections
+
+[headers]
+Content-Security-Policy = default-src 'self'; object-src 'none'

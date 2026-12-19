@@ -1,0 +1,51 @@
+services:
+  mealie:
+    image: ghcr.io/mealie-recipes/mealie:v3.33.0@sha256:43e341f29ce3929e90ba3492e6f72046793bb18833d81138b0b0149903882392
+    container_name: mealie
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1000M
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:9000/')" || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    volumes:
+    - ${DOCKER_DATA_DIR}/mealie/config:/app/data/
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      ALLOW_SIGNUP: 'false'
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ}
+      BASE_URL: https://${MEALIE_HOSTNAME:-mealie.${DOMAIN}}
+      OPENAI_BASE_URL: http://llm:8080/v1
+      OPENAI_MODEL: local
+      OIDC_AUTH_ENABLED: 'true'
+      OIDC_CONFIGURATION_URL: https://id.${DOMAIN}/.well-known/openid-configuration
+      OIDC_AUTO_PROVISION: 'true'
+      OIDC_ADMIN_GROUP: admin
+      ALLOW_PASSWORD_LOGIN: 'false'
+    labels:
+      proxy.aliases: ${MEALIE_HOSTNAME:-mealie.${DOMAIN}}
+      proxy.wake_timeout: 120s
+      proxy.#1: "port: 9000\nhomepage:\n  name: Mealie\n  icon: '@selfhst/mealie.svg'\n  description: Recipe manager & meal planner\n  category: Home\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - mealie
+    - all
+

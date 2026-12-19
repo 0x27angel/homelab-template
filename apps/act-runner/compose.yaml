@@ -1,0 +1,18 @@
+services:
+  act-runner:
+    image: gitea/act_runner:0.6.1@sha256:b5c35d6bdbb9bb25e531230bfc7cc663cb751406cbec90a2a891b85fea54de86
+    container_name: act-runner
+    restart: unless-stopped
+    environment:
+      GITEA_INSTANCE_URL: http://forgejo:3000
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
+      GITEA_RUNNER_NAME: homelab-runner
+      GITEA_RUNNER_LABELS: docker:docker://python:3.12
+    volumes:
+    - ./data:/data
+    - /var/run/docker.sock:/var/run/docker.sock
+    mem_limit: 512m
+    profiles:
+    - act-runner
+    - all
+

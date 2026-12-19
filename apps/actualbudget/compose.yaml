@@ -1,0 +1,30 @@
+services:
+  actualbudget:
+    image: actualbudget/actual-server:latest@sha256:6478d9ddfc0924479c09e6699c205e354c6f2216dfe7de3c0fb7b590d6edcdc5
+    container_name: actualbudget
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    tmpfs:
+    - /tmp
+    cap_drop:
+    - ALL
+    volumes:
+    - ${DOCKER_DATA_DIR}/actualbudget:/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - node -e "const h=require('http');h.get('http://localhost:5006/',r=>{process.exit(r.statusCode<500?0:1)}).on('error',()=>process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${ACTUALBUDGET_HOSTNAME:-budget.${DOMAIN}}
+      proxy.#1: "port: 5006\nhomepage:\n  name: Actual Budget\n  icon: '@selfhst/actual-budget.svg'\n  description: Personal budget\n  category: Home\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - actualbudget
+    - all
+

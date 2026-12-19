@@ -1,0 +1,36 @@
+services:
+  radicale:
+    image: tomsquest/docker-radicale:3.9.3.1@sha256:8f25c3b88ec5993184590434d3c13f6c9f9717be96e386aa3b50b4feca8487d1
+    container_name: radicale
+    user: 1000:1000
+    init: true
+    restart: unless-stopped
+    read_only: true
+    labels:
+      proxy.exclude: 'true'
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          pids: 50
+    volumes:
+    - ./config:/config:ro
+    - ${DOCKER_DATA_DIR}/radicale:/data
+    ports:
+    - 127.0.0.1:5232:5232
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5232/ | grep -qE '^(2|3|4)[0-9][0-9]$$' || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    profiles:
+    - radicale
+    - all
+

@@ -1,0 +1,137 @@
+# Public-surface analytics manifest — the single source of truth.
+#
+# Derived from docs/app-exposure-tiering.md §A. Godoxy labels, the verifier and
+# docs/analytics.md all read this file. A §A host missing here is drift.
+#
+# website_id is null until Phase 3 provisions the Umami website and writes the UUID
+# back. The verifier refuses to pass while any instrumented site has a null id.
+#
+# surface:
+#   edge        — injected at Godoxy with a `modify_html` middleware in the named file
+#   first-party — injected in source we own; `source` is the editable copy
+version: 1
+
+collector:
+  host: stats.example.com
+  script_url: https://stats.example.com/script.js
+  send_path: /api/send
+  dashboard: umami.example.com
+
+snippet:
+  data_exclude_search: true
+  data_exclude_hash: true
+
+sites:
+  - host: aiostreams.example.com
+    name: "pub: aiostreams.example.com"
+    website_id: 00000000-0000-4000-8000-000000000035
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: aiomanager.example.com
+    name: "pub: aiomanager.example.com"
+    website_id: 00000000-0000-4000-8000-000000000004
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: aiometadata.example.com
+    name: "pub: aiometadata.example.com"
+    website_id: 00000000-0000-4000-8000-000000000059
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: comet.example.com
+    name: "pub: comet.example.com"
+    website_id: 00000000-0000-4000-8000-000000000065
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: stremthru.example.com
+    name: "pub: stremthru.example.com"
+    website_id: 00000000-0000-4000-8000-000000000019
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: watchly.example.com
+    name: "pub: watchly.example.com"
+    website_id: 00000000-0000-4000-8000-000000000008
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: posters.example.com
+    name: "pub: posters.example.com"
+    website_id: 00000000-0000-4000-8000-000000000033
+    surface: edge
+    injection: docker/compose/streaming/compose.yaml
+
+  - host: nuvio.example.com
+    name: "pub: nuvio.example.com"
+    website_id: 00000000-0000-4000-8000-000000000014
+    surface: edge
+    injection: docker/compose/nuvio/compose.yaml
+
+  - host: element.example.com
+    name: "pub: element.example.com"
+    website_id: 00000000-0000-4000-8000-000000000028
+    surface: edge
+    injection: docker/compose/matrix/compose.yaml
+
+  - host: chat.example.com
+    name: "pub: chat.example.com"
+    website_id: 00000000-0000-4000-8000-000000000063
+    surface: edge
+    injection: docker/compose/haven/compose.yaml
+
+  - host: git.example.com
+    name: "pub: git.example.com"
+    website_id: 00000000-0000-4000-8000-000000000012
+    surface: edge
+    injection: docker/compose/forgejo/compose.yaml
+
+  - host: photos.example.com
+    name: "pub: photos.example.com"
+    website_id: 00000000-0000-4000-8000-000000000032
+    surface: edge
+    injection: docker/compose/immich/compose.yaml
+
+  - host: books.example.com
+    name: "pub: books.example.com"
+    website_id: 00000000-0000-4000-8000-000000000027
+    surface: edge
+    injection: docker/compose/books/compose.yaml
+
+  - host: orbit.example.com
+    name: "pub: orbit.example.com"
+    website_id: 00000000-0000-4000-8000-000000000017
+    surface: edge
+    injection: docker/compose/bookorbit/compose.yaml
+
+  - host: shelf.example.com
+    name: "pub: shelf.example.com"
+    website_id: 00000000-0000-4000-8000-000000000007
+    surface: edge
+    injection: docker/compose/audiobookshelf/compose.yaml
+
+  - host: welcome.example.com
+    name: "pub: welcome.example.com"
+    website_id: 00000000-0000-4000-8000-000000000034
+    surface: first-party
+    injection: /opt/docker/project-friends/site
+    deploy: docker/data/welcome/site
+
+  - host: setup.example.com
+    name: "pub: setup.example.com"
+    website_id: 00000000-0000-4000-8000-000000000020
+    surface: first-party
+    injection: docker/compose/setup/app/main.py
+
+excluded:
+  - host: matrix.example.com
+    reason: >-
+      Federation and client-server API only; no browser UI. The web client is
+      element.example.com and is instrumented there.
+
+  - host: id.example.com
+    reason: >-
+      Pocket ID — the identity provider. Public traffic is OIDC redirects, not
+      engagement, and the auth gate must not depend on a third-party script.

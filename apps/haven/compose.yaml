@@ -1,0 +1,39 @@
+services:
+  haven:
+    image: ghcr.io/ancsemi/haven:latest@sha256:160a9113281d6509a104b9d22687068481245bfbd959c51a584fdc35c09c2c11
+    container_name: haven
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      PORT: '3000'
+      HOST: 0.0.0.0
+      SERVER_NAME: Haven
+      FORCE_HTTP: 'true'
+      PUBLIC_URL: https://${HAVEN_HOSTNAME:-chat.${DOMAIN}}
+      ADMIN_USERNAME: admin
+    volumes:
+    - ${DOCKER_DATA_DIR}/haven:/data
+    networks:
+      v6net: null
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.aliases: ${HAVEN_HOSTNAME:-chat.${DOMAIN}}
+      proxy.#1: "port: 3000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000063\" data-domains=\"chat.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Haven\n  icon: '@selfhst/haven.svg'\n  description: Private chat — invite-only, Haven's own login\n  category: Chat\n"
+    profiles:
+    - haven
+    - all
+networks:
+  v6net:
+    enable_ipv6: true
+    ipam:
+      config:
+      - subnet: fd42:6f6d:656c:6162::/64
+

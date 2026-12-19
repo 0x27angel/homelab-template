@@ -1,0 +1,23 @@
+services:
+  habitica-mcp:
+    build: .
+    image: habitica-mcp:0.0.5
+    container_name: habitica-mcp
+    restart: unless-stopped
+    volumes:
+    - ${DOCKER_DATA_DIR}/habitica-mcp/profile.env:/creds/profile.env:ro
+    environment:
+      MCP_LANG: en
+      TZ: ${TZ}
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    profiles:
+    - habitica-mcp
+    - all
+

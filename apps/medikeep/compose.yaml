@@ -1,0 +1,100 @@
+services:
+  medikeep-app:
+    image: ghcr.io/afairgiant/medikeep:v0.76.1@sha256:4f41afc3dc69ca1b7df106c21bc23be136760b67de894d01503e4c6dceae8a27
+    container_name: medikeep-app
+    restart: unless-stopped
+    depends_on:
+      medikeep-db:
+        condition: service_started
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      DB_HOST: medikeep-db
+      DB_PORT: '5432'
+      DB_NAME: medical_records
+      DB_USER: medapp
+      LOG_LEVEL: INFO
+      ENABLE_SSL: 'false'
+      ALLOW_USER_REGISTRATION: 'false'
+    volumes:
+    - ${DOCKER_DATA_DIR}/medikeep/storage:/app/storage
+    - ${DOCKER_DATA_DIR}/medikeep/uploads:/app/uploads
+    labels:
+      proxy.aliases: ${MEDIKEEP_HOSTNAME:-medikeep.${DOMAIN}}
+      proxy.depends_on: medikeep-db:service_started
+      proxy.#1: "port: 8000\nhomepage:\n  name: MediKeep\n  icon: '@selfhst/medikeep.svg'\n  description: Medical records & history\n  category: Home\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    networks:
+    - medikeep_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    user: 999:999
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /app/logs:uid=999,gid=999,mode=0775
+    - /app/backups:uid=999,gid=999,mode=0775
+    profiles:
+    - medikeep
+    - all
+  medikeep-db:
+    image: postgres:15-alpine@sha256:e18480a22d6e48f4d816a6696769b1ec09ac73a824c5649e49c7d8b684913f3d
+    container_name: medikeep-db
+    restart: unless-stopped
+    labels:
+      proxy.exclude: proxy
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      POSTGRES_DB: medical_records
+      POSTGRES_USER: medapp
+    volumes:
+    - ${DOCKER_DATA_DIR}/medikeep/db:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U medapp -d medical_records
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+    - medikeep_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /var/run/postgresql
+    profiles:
+    - medikeep
+    - all
+networks:
+  medikeep_internal:
+    driver: bridge
+

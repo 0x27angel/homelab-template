@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BG3 Dash</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;transition:background-color .2s ease,color .2s ease,border-color .2s ease,opacity .2s ease,transform .2s ease}
+body.no-transition,body.no-transition *{transition:none!important}
+body[data-theme="graphite-emerald"]{--bg-page:#111827;--bg-card:#1F2937;--bg-card-2:#182231;--border:#374151;--border-sub:#4B5563;--accent:#10B981;--accent-soft:rgba(16,185,129,.14);--text-primary:#F3F4F6;--text-muted:#9CA3AF;--bad:#EF4444;--warn:#F59E0B;--ok:#22C55E}
+body[data-theme="cream-sage"]{--bg-page:#FAF6F0;--bg-card:#F0EBE3;--bg-card-2:#E8E1D7;--border:#DCD4CA;--border-sub:#CEC6BC;--accent:#5B8C6E;--accent-soft:rgba(91,140,110,.16);--text-primary:#2C2823;--text-muted:#756E65;--bad:#B45309;--warn:#C08403;--ok:#5B8C6E}
+body[data-theme="frost-coral"]{--bg-page:#F2F4F7;--bg-card:#E8EBF0;--bg-card-2:#DDE2EA;--border:#D2D6DE;--border-sub:#C3C7CF;--accent:#D96C4E;--accent-soft:rgba(217,108,78,.15);--text-primary:#1C1E22;--text-muted:#666B75;--bad:#DC2626;--warn:#D97706;--ok:#16A34A}
+
+body{background:var(--bg-page);color:var(--text-primary);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;font-size:16px;line-height:1.45;overflow-x:hidden}
+.logo{font-family:'Cinzel',serif;font-size:22px;font-weight:700;color:var(--accent);letter-spacing:.1em;line-height:1;white-space:nowrap}
+header{border-bottom:1px solid var(--border);padding:.8rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;background:var(--bg-card)}
+.header-controls{display:flex;align-items:center;gap:.5rem}.theme-select{background:var(--bg-page);color:var(--text-primary);border:1px solid var(--border);border-radius:10px;padding:.55rem .75rem;font-size:.9rem;max-width:170px}
+.tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg-page);position:sticky;top:0;z-index:100;overflow-x:auto;-webkit-overflow-scrolling:touch;box-shadow:0 2px 16px rgba(0,0,0,.12)}
+.tab-btn{flex:0 0 auto;min-width:96px;padding:.9rem 1.15rem;background:none;border:0;border-right:1px solid var(--border);color:var(--text-muted);font-weight:800;font-size:.95rem;cursor:pointer;min-height:48px}
+.tab-btn.active{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.content{max-width:1180px;margin:0 auto;padding:1rem}.section,.combined,.tips-box,.build-header,.accordion,.tip-c{background:var(--bg-card);border:1px solid var(--border);border-radius:18px;margin:1rem 0;box-shadow:0 10px 30px rgba(0,0,0,.10);overflow:hidden}.section h3,.tips-box h3{padding:1rem 1rem .25rem;font-size:1.2rem;color:var(--accent)}
+.combined{padding:1rem}.combined>.bd>.nm{font-family:'Cinzel',serif;font-size:1.75rem;font-weight:700;color:var(--accent);letter-spacing:.03em}.info{color:var(--text-muted);font-weight:700;margin-top:.15rem}.rst{float:right;margin-top:-2.4rem;background:transparent;color:var(--text-muted);border:1px solid var(--border);border-radius:999px;padding:.35rem .7rem;text-transform:uppercase;font-size:.72rem;font-weight:900;cursor:pointer}
+.stats-area{display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:center;margin-top:1rem}.sts{display:grid;grid-template-columns:repeat(6,minmax(54px,1fr));gap:.55rem}.sts>.st{background:var(--bg-card-2);border:1px solid var(--border);border-radius:14px;text-align:center;padding:.55rem .35rem}.sts .cha{border-color:var(--accent);background:var(--accent-soft)}.lab{font-size:.72rem;color:var(--text-muted);font-weight:900}.val{font-size:1.35rem;font-weight:900}.mod{font-size:.8rem;color:var(--ok);font-weight:900}.mod.neg{color:var(--bad)}
+.ac{display:grid;grid-template-columns:42px 54px 42px;align-items:center;gap:.35rem}.lvlbtn{height:42px;border:1px solid var(--border);background:var(--bg-card-2);color:var(--text-primary);font-size:1.3rem;font-weight:900;border-radius:12px;cursor:pointer}.lvld{height:48px;display:grid;place-items:center;border-radius:14px;background:var(--accent);color:white;font-size:1.45rem;font-weight:900}.gp-header{grid-column:1/-1;font-weight:900;color:var(--accent);display:flex;justify-content:space-between}.ap-row{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem;margin-top:1rem}.ap{display:grid;grid-template-columns:34px 1fr 44px;gap:.45rem;align-items:center}.ap-lbl,.ap-num{font-size:.82rem;font-weight:900;color:var(--text-muted)}.ap-bar{height:10px;background:var(--bg-page);border:1px solid var(--border);border-radius:999px;overflow:hidden}.ap-fill{height:100%;background:var(--accent)}
+.feat{margin-top:1rem;padding:1rem;border:1px solid var(--border);border-radius:16px;background:var(--bg-card-2)}.lvl-hdr{font-weight:900;color:var(--accent);font-size:1.05rem}.lvl-tag{font-weight:900;margin:.35rem 0 .65rem}.lvl-items{display:grid;gap:.55rem}.lvl-it{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:.65rem}.lvl-cat{display:inline-block;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:.12rem .45rem;font-size:.72rem;font-weight:900}.lvl-n{font-weight:900}.lvl-d{color:var(--text-muted);font-size:.92rem;margin-top:.25rem}.lvl-mobile{display:none}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;padding:1rem}.act-card{background:var(--bg-card-2);border:1px solid var(--border);border-radius:16px;padding:1rem}.act-card h4{color:var(--accent);margin-bottom:.55rem}.act-card ul,.tips-box ul,.acc-p ul{padding-left:1.1rem}.act-card li,.tips-box li,.acc-p li{margin:.45rem 0;cursor:pointer}.act-card li.dim{opacity:.45;text-decoration:line-through}.aloc{font-size:.78rem;color:var(--text-muted)}
+.legend{display:flex;flex-wrap:wrap;gap:.55rem;padding:.75rem 1rem;color:var(--text-muted);font-size:.82rem;font-weight:900}.legend-toggle{display:inline-flex;align-items:center;gap:.35rem;border-radius:999px;border:1px solid var(--border-sub);padding:.35rem .65rem;background:var(--bg-page)}.legend-collected{background:var(--ok);border-color:var(--ok);color:white}.legend-equipped{background:var(--accent);border-color:var(--accent);color:white}.legend-skipped{border-color:var(--bad);color:var(--bad)}.it-sec-title{margin:1rem .2rem .55rem;font-weight:900;color:var(--accent);font-size:1.05rem}.it-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:.8rem}.it-c{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:.85rem;align-items:center;background:var(--bg-card-2);border:1px solid var(--border);border-radius:16px;padding:.8rem;cursor:pointer;min-height:92px}.it-c:hover{transform:translateY(-1px);border-color:var(--accent)}.it-c .bd{min-width:0}.it-c .nm,.it-c .desc,.it-c .loc,.it-c .tr{overflow-wrap:anywhere}.it-c.status-collected{border-color:var(--ok)}.it-c.status-equipped{border-color:var(--accent);background:linear-gradient(135deg,var(--accent-soft),var(--bg-card-2) 45%)}.it-c.status-skipped{opacity:.62}.it-c.status-skipped .nm{text-decoration:line-through}.th{width:54px;height:54px;display:grid;place-items:center;background:var(--bg-page);border:1px solid var(--border);border-radius:12px;font-size:1.4rem;overflow:hidden}.th img{width:42px;height:42px;object-fit:contain}.it-c .nm{font-weight:900;font-size:1rem}.ench{color:var(--accent);font-size:.78rem}.desc,.dstat,.loc,.tr{font-size:.82rem;color:var(--text-muted);margin-top:.18rem}.act{font-weight:900;color:var(--accent)}.item-toggle{min-width:92px;height:42px;display:inline-flex;align-items:center;justify-content:center;gap:.38rem;border-radius:999px;border:1px solid var(--border-sub);background:var(--bg-page);color:var(--text-muted);font-weight:900;font-size:.82rem;cursor:pointer;white-space:nowrap;padding:0 .7rem}.item-toggle-icon{font-size:1rem;line-height:1}.item-toggle-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.03em}.item-toggle-missing{background:var(--bg-page);border-color:var(--border-sub);color:var(--text-muted)}.item-toggle-collected{background:var(--ok);border-color:var(--ok);color:white}.item-toggle-equipped{background:var(--accent);border-color:var(--accent);color:white;box-shadow:0 0 0 3px var(--accent-soft)}.item-toggle-skipped{background:transparent;border-color:var(--bad);color:var(--bad)}
+.tips-box{padding-bottom:1rem}.tips-box ul{padding:0 1.3rem 0 2rem}.tip-source{display:inline-block;margin:.35rem 1rem .75rem;color:var(--accent);font-weight:800;text-decoration:none}.tip-source:hover{text-decoration:underline}.char-tip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:.8rem;padding:0 1rem 1rem}.char-tip-card{background:var(--bg-card-2);border:1px solid var(--border);border-radius:16px;padding:1rem}.char-tip-card h4{color:var(--accent);font-size:1.05rem;margin-bottom:.45rem}.char-tip-card ul{padding-left:1.15rem}.char-tip-card li{margin:.45rem 0;color:var(--text-primary)}.build-header{padding:1rem}.build-header h2{font-family:'Cinzel',serif;color:var(--accent);font-size:1.6rem}.global-tips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.8rem}.tip-c{padding:1rem;margin:0}.tip-c h4{color:var(--accent);font-size:1.05rem;margin-bottom:.35rem}.tip-c p{color:var(--text-muted)}.accordion{margin:.8rem 0}.acc-btn{width:100%;display:flex;justify-content:space-between;align-items:center;background:var(--bg-card);border:0;color:var(--text-primary);padding:1rem;font-size:1rem;cursor:pointer}.acc-p{display:none;padding:0 1rem 1rem}.acc-p.o{display:block}.acc-btn.o .ar{transform:rotate(90deg)}.dontmiss{margin-top:1rem;padding:1rem;background:var(--accent-soft);border:1px solid var(--accent);border-radius:14px}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);background:var(--accent);color:white;padding:.75rem 1rem;border-radius:999px;font-weight:900;opacity:0;pointer-events:none;z-index:999}.toast.s{opacity:1;transform:translateX(-50%) translateY(0)}.wt-section{margin:.65rem 0}.wt-section h4{font-weight:900;font-size:1rem;color:var(--accent);margin-bottom:.35rem;padding-bottom:.25rem;border-bottom:1px solid var(--border)}.wt-section ul{padding-left:0;list-style:none;margin:0}.wt-section li{padding:.3rem .55rem;font-size:.88rem;display:flex;flex-direction:column;align-items:stretch;gap:.12rem;border-radius:8px;cursor:pointer}.wt-section li:hover{background:var(--accent-soft)}.wt-section .wt-quests li::before{content:'•';margin-right:.35rem;font-weight:900;color:var(--accent)}.wt-section .wt-side li::before{content:'○';font-size:.82rem;line-height:1.5;flex-shrink:0}.wt-section .wt-companion li::before{content:'★';color:var(--accent);font-size:.9rem;line-height:1.5;flex-shrink:0}.wt-item.dim{opacity:.4;text-decoration:line-through}.wt-item.dim .qt{text-decoration:none}.qn{font-weight:900;color:var(--text-primary);margin-left:1.4rem;margin-top:-1.25rem}.qt{font-size:.82rem;color:var(--text-muted);margin-left:1.4rem;line-height:1.35}.wt-section .wt-quests li{display:block;padding:.45rem .55rem}.wt-section .wt-quests li::before{float:left;margin-top:.1rem}.wt-sub{margin:.35rem 0 .35rem 2rem;padding-left:0;list-style:none;border-left:2px solid var(--border);padding-left:.75rem}.wt-sub li{padding:.25rem .35rem;font-weight:400;display:flex;flex-direction:row;align-items:center;gap:.35rem}.wt-sub li::before{content:'◦';margin-right:.35rem;color:var(--text-muted)}.wt-sub li.dim{opacity:.4;text-decoration:line-through}.wt-lv-pill{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:.78rem;padding:.15rem .55rem;border-radius:999px;margin-left:.5rem;font-weight:900}.wt-meta{padding:.5rem 1rem;font-size:.85rem;color:var(--text-muted);font-style:italic}
+footer{margin-top:2rem;padding:1rem;text-align:center;border-top:1px solid var(--border);background:var(--bg-card);font-size:.8rem;color:var(--text-muted)}.footer-inner{display:flex;flex-direction:column;align-items:center;gap:6px}.footer-meta{opacity:.7;font-size:.72rem}
+@media (max-width:760px){body{font-size:15px}.content{padding:.7rem}.logo{font-size:18px}.theme-select{max-width:135px}.tab-btn{min-width:88px;padding:.82rem .9rem}.stats-area{grid-template-columns:1fr}.sts{grid-template-columns:repeat(3,1fr)}.ac{justify-self:stretch;grid-template-columns:1fr 70px 1fr}.ap-row,.act-grid{grid-template-columns:1fr}.it-grid{grid-template-columns:1fr}.it-c{grid-template-columns:54px minmax(0,1fr);grid-template-areas:'icon body' 'toggle toggle'}.it-c .th{grid-area:icon}.it-c .bd{grid-area:body}.item-toggle{grid-area:toggle;width:100%;min-width:0;justify-content:center;margin-top:.25rem}.item-toggle-label{font-size:.78rem}.combined>.bd>.nm{font-size:1.45rem}.rst{float:none;margin:.6rem 0 0}.lvl-mobile{display:inline}.lvl-desktop{display:none}.global-tips{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body class="no-transition" data-theme="graphite-emerald">
+<header>
+  <div class="logo">
+    BG3 Dash
+  </div>
+  <div class="header-controls">
+    <select id="theme-select" class="theme-select">
+      <option value="graphite-emerald">Graphite Emerald</option>
+      <option value="cream-sage">Cream Sage</option>
+      <option value="frost-coral">Frost Coral</option>
+    </select>
+  </div>
+</header>
+
+<div class="tabs" id="tabs"></div>
+<div class="submenu" id="submenu"></div>
+<div class="content" id="main-content"></div>
+<div id="toast" class="toast"></div>
+
+<footer>
+  <div class="footer-inner">
+    <div>v4.0 · bg3.wiki stats · Level progression</div>
+    <div class="footer-meta">BG3 Dash — build reference &amp; item tracker</div>
+  </div>
+</footer>
+
+<script>
+
+// ─── ITEM DATA (from bg3.wiki) ─────────────────────────────────────
+const ITEM_DATA = {
+'Armour of Agility':{i:'https://bg3.wiki/w/images/thumb/0/09/Armour_of_Agility_Unfaded.png/64px-Armour_of_Agility_Unfaded.png.webp',t:'No DEX cap on AC, and +2 to all Saving Throws.',d:'',dt:'',a:'17',e:'',ty:'Medium Armour',r:'very rare',p:'Exotic Material'},
+'Armour of Landfall':{i:'https://bg3.wiki/w/images/thumb/e/ec/Armour_of_Landfall_Unfaded.png/64px-Armour_of_Landfall_Unfaded.png.webp',t:'+1 Spell DC, and ADV on CON saves.',d:'',dt:'',a:'13',e:'',ty:'Light Armour',r:'very rare',p:'High Spellcasting (+1), Green Bed Regeneration'},
+'Armour of Moonbasking':{i:'https://bg3.wiki/w/images/thumb/e/ec/Armour_of_Landfall_Unfaded.png/64px-Armour_of_Landfall_Unfaded.png.webp',t:'22 temp HP pool.',d:'',dt:'',a:'11',e:'',ty:'Light Armour',r:'very rare',p:'Selunite Blessing'},
+'Armour of Persistence':{i:'https://bg3.wiki/w/images/thumb/4/46/Armour_of_Persistence_Unfaded.png/64px-Armour_of_Persistence_Unfaded.png.webp',t:'Permanent Blade Ward and Warding Bond.',d:'',dt:'',a:'20',e:'',ty:'Heavy Armour',r:'very rare',p:'Warding Bond, Blade Ward'},
+'Belm':{i:'https://bg3.wiki/w/images/thumb/e/eb/The_Clover_Unfaded.png/64px-The_Clover_Unfaded.png.webp',t:'+2, and Extra BA when dual-wielding.',d:'1d6 + 2',dt:'Slashing',a:'',e:'+2',ty:'Scimitars',r:'rare',p:'Perfectly Balanced Strike'},
+'Birthright':{i:'https://bg3.wiki/w/images/thumb/2/2f/Birthright_Unfaded.png/64px-Birthright_Unfaded.png.webp',t:'CHA +2 (max 22).',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'rare',p:'Charisma +2 (up to 22)'},
+'Blood of Lathander':{i:'https://bg3.wiki/w/images/thumb/a/ae/The_Blood_of_Lathander_Unfaded.png/64px-The_Blood_of_Lathander_Unfaded.png.webp',t:"+3, Lathander's Blessing, and Sunlight.",d:'1d6 + 3',dt:'Bludgeoning',a:'',e:'+3',ty:'Maces',r:'legendary',p:"Lathander's Blessing, Sunlight"},
+'Boots of Persistence':{i:'https://bg3.wiki/w/images/thumb/c/c6/Boots_of_Persistence_Unfaded.png/64px-Boots_of_Persistence_Unfaded.png.webp',t:'Freedom of Movement + Longstrider.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'rare',p:'Freedom of Movement, Longstrider'},
+'Boots of Speed':{i:'https://bg3.wiki/w/images/thumb/3/34/Boots_of_Speed_Unfaded.png/64px-Boots_of_Speed_Unfaded.png.webp',t:'Dash as a bonus action.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'uncommon',p:'Click Heels'},
+'Boots of Stormy Clamour':{i:'https://bg3.wiki/w/images/thumb/b/ba/Boots_of_Stormy_Clamour_Unfaded.png/64px-Boots_of_Stormy_Clamour_Unfaded.png.webp',t:'Reverberation on conditions.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'uncommon',p:'Reverberation on condition'},
+'Boots of Arcane Bolstering':{i:'https://bg3.wiki/w/images/thumb/d/d0/Boots_of_Arcane_Bolstering_Unfaded.png/64px-Boots_of_Arcane_Bolstering_Unfaded.png.webp',t:'Arcane Charges when still.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'uncommon',p:''},
+'Bracers of Defence':{i:'https://bg3.wiki/w/images/thumb/8/87/Bracers_of_Defence_Unfaded.png/64px-Bracers_of_Defence_Unfaded.png.webp',t:'+2 AC unarmoured.',d:'',dt:'',a:'+2 AC',e:'',ty:'Gloves',r:'uncommon',p:''},
+'Callous Glow Ring':{i:'https://bg3.wiki/w/images/thumb/2/22/Ring_E_Gold_A_1_Unfaded.png/64px-Ring_E_Gold_A_1_Unfaded.png.webp',t:'+2 Radiant damage to illuminated creatures.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'rare',p:'+2 Radiant to lit targets'},
+'Caustic Band':{i:'https://bg3.wiki/w/images/thumb/d/d0/Ring_F_Silver_A_1_Unfaded.png/64px-Ring_F_Silver_A_1_Unfaded.png.webp',t:'+2 Acid on weapon attacks.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:'+2 Acid'},
+'Cloak of Displacement':{i:'https://bg3.wiki/w/images/thumb/c/ce/Cloak_of_Displacement_Unfaded.png/64px-Cloak_of_Displacement_Unfaded.png.webp',t:'Attackers have Disadvantage against you.',d:'',dt:'',a:'',e:'',ty:'Cloaks',r:'rare',p:'Disadvantage on attacks vs wearer'},
+'Cloak of Protection':{i:'https://bg3.wiki/w/images/thumb/8/85/Cloak_Of_Protection_Unfaded.png/64px-Cloak_Of_Protection_Unfaded.png.webp',t:'+1 AC, and +1 all Saves.',d:'',dt:'',a:'+1 AC',e:'',ty:'Cloaks',r:'uncommon',p:'+1 Saves'},
+'Cloak of the Weave':{i:'https://bg3.wiki/w/images/thumb/4/4e/Cloak_of_the_Weave_Unfaded.png/64px-Cloak_of_the_Weave_Unfaded.png.webp',t:'+1 Spell DC, and +1 Attack.',d:'',dt:'',a:'',e:'',ty:'Cloaks',r:'very rare',p:'+1 Spell DC, +1 Spell Attack'},
+'Coruscation Ring':{i:'https://bg3.wiki/w/images/thumb/a/ac/Ring_A_Simple_Gold_1_Unfaded.png/64px-Ring_A_Simple_Gold_1_Unfaded.png.webp',t:'Radiating Orbs when dealing spell damage.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:'Radiating Orbs on spell damage'},
+'Crimson Mischief':{i:'https://bg3.wiki/w/images/thumb/d/d4/Crimson_Mischief_Unfaded.png/64px-Crimson_Mischief_Unfaded.png.webp',t:'+2, and +7 to wounded.',d:'1d6 + 2',dt:'Piercing',a:'',e:'+2',ty:'Shortswords',r:'legendary',p:'+7 to wounded targets'},
+'Devotee\'s Mace':{i:'https://bg3.wiki/w/images/thumb/a/a8/Devotee%27s_Mace_Unfaded.png/64px-Devotee%27s_Mace_Unfaded.png.webp',t:"+3, +1d8 Radiant, and +3 healing.",d:'1d6 + 3',dt:'Bludgeoning',a:'',e:'+3',ty:'Maces',r:'legendary',p:'+1d8 Radiant, +3 Healing'},
+'Diadem of Arcane Synergy':{i:'https://bg3.wiki/w/images/thumb/3/3a/Diadem_of_Arcane_Synergy_Unfaded.png/64px-Diadem_of_Arcane_Synergy_Unfaded.png.webp',t:'Arcane Synergy on condition.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'rare',p:'Arcane Synergy on condition'},
+'Disintegrating Night Walkers':{i:'https://bg3.wiki/w/images/thumb/2/26/Disintegrating_Nightwalkers_Unfaded.png/64px-Disintegrating_Nightwalkers_Unfaded.png.webp',t:'Misty Step once per Short Rest, and Immune to web/entangle.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'rare',p:'Misty Step, web immune'},
+'Elegant Studded Leather':{i:'https://bg3.wiki/w/images/thumb/0/0d/Elegant_Studded_Leather_Unfaded.png/64px-Elegant_Studded_Leather_Unfaded.png.webp',t:'AC 14, and +2 Initiative.',d:'',dt:'',a:'14',e:'',ty:'Light Armour',r:'very rare',p:'+2 Initiative, Cat\'s Grace'},
+'Gloves of Dexterity':{i:'https://bg3.wiki/w/images/thumb/2/2a/Gloves_Leather_2_Unfaded.png/64px-Gloves_Leather_2_Unfaded.png.webp',t:'DEX 18, and +1 Attack.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'rare',p:'DEX 18, +1 Attack'},
+'Gloves of the Growling Underdog':{i:'https://bg3.wiki/w/images/thumb/4/4f/Gloves_of_Metal_E_Unfaded.png/64px-Gloves_of_Metal_E_Unfaded.png.webp',t:'ADV with 2+ enemies.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'uncommon',p:'Advantage with 2+ enemies'},
+'Gontr Mael':{i:'https://bg3.wiki/w/images/thumb/c/c5/Gontr_Mael_Unfaded.png/64px-Gontr_Mael_Unfaded.png.webp',t:'+3, and Celestial Haste.',d:'1d8 + 3',dt:'Piercing',a:'',e:'+3',ty:'Longbows',r:'legendary',p:'Bolt of Celestial Light'},
+'Halberd of Vigilance':{i:'https://bg3.wiki/w/images/thumb/6/66/Halberd_PlusTwo_Unfaded.png/64px-Halberd_PlusTwo_Unfaded.png.webp',t:'+2, +2 Init, and OA advantage.',d:'1d10 + 2',dt:'Slashing',a:'',e:'+2',ty:'Halberds',r:'very rare',p:'+2 Initiative, advantage OA'},
+'Hat of Fire Acuity':{i:'https://bg3.wiki/w/images/thumb/f/fb/Wizard_Hat_Unfaded.png/64px-Wizard_Hat_Unfaded.png.webp',t:'Arcane Acuity on Fire damage.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'uncommon',p:'Arcane Acuity on Fire damage'},
+'Helldusk Armour':{i:'https://bg3.wiki/w/images/thumb/c/c1/Helldusk_Armour_Unfaded.png/64px-Helldusk_Armour_Unfaded.png.webp',t:'AC 21, Fire immune, and Fly as BA.',d:'',dt:'',a:'21',e:'',ty:'Heavy Armour',r:'legendary',p:'Fire immunity, Fly, -3 dmg'},
+'Helldusk Boots':{i:'https://bg3.wiki/w/images/thumb/3/36/Helldusk_Boots_Unfaded.png/64px-Helldusk_Boots_Unfaded.png.webp',t:'Immune forced move, and Fire resist.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'very rare',p:'Immune forced movement'},
+'Helldusk Gloves':{i:'https://bg3.wiki/w/images/thumb/5/56/Helldusk_Gloves_Unfaded.png/64px-Helldusk_Gloves_Unfaded.png.webp',t:'+1d6 Fire, and +1 Spell Attack.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'very rare',p:'+1d6 Fire, +1 Spell Attack'},
+'Helm of Balduran':{i:'https://bg3.wiki/w/images/thumb/b/bb/Helm_of_Balduran_Unfaded.png/64px-Helm_of_Balduran_Unfaded.png.webp',t:'+1 AC, Immune to Crit and Stun, and +2 HP/turn.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'legendary',p:'Crit immune, stun immune, +2 HP/turn'},
+'Helm of Grit':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Hood of the Weave':{i:'https://bg3.wiki/w/images/thumb/4/4b/Hood_of_the_Weave_Unfaded.png/64px-Hood_of_the_Weave_Unfaded.png.webp',t:'+2 Spell DC, and +1 Attack.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'very rare',p:'+2 Spell DC, +1 Spell Attack'},
+'Legacy of the Masters':{i:'https://bg3.wiki/w/images/thumb/6/62/Gloves_Metal_C_Unfaded.png/64px-Gloves_Metal_C_Unfaded.png.webp',t:'+2 Attack, and +2 Damage.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'very rare',p:'+2 Attack, +2 Damage'},
+'Luminous Armour':{i:'https://bg3.wiki/w/images/thumb/f/f8/Luminous_Armour_Unfaded.png/64px-Luminous_Armour_Unfaded.png.webp',t:'Radiant damage triggers 6m shockwave applying Orbs.',d:'',dt:'',a:'15',e:'',ty:'Medium Armour',r:'uncommon',p:'Radiant shockwaves'},
+'Luminous Gloves':{i:'https://bg3.wiki/w/images/thumb/8/80/Gloves_Metal_D_Unfaded.png/64px-Gloves_Metal_D_Unfaded.png.webp',t:'Radiating Orbs on Radiant.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'uncommon',p:'Radiating Orbs on radiant'},
+'Markoheshkir':{i:'https://bg3.wiki/w/images/thumb/4/49/Markoheshkir_Unfaded.png/64px-Markoheshkir_Unfaded.png.webp',t:'+1 Spell DC, and Kereska\'s Favour.',d:'1d6 + 2',dt:'Bludgeoning',a:'',e:'+2',ty:'Quarterstaves',r:'legendary',p:'Kereska\'s Favour, +1 DC'},
+'Nyrulna':{i:'https://bg3.wiki/w/images/thumb/4/4b/Nyrulna_Unfaded.png/64px-Nyrulna_Unfaded.png.webp',t:'+3, Returns, and AOE Thunder.',d:'1d6 + 3',dt:'Piercing',a:'',e:'+3',ty:'Tridents',r:'legendary',p:'Zephyr Flash, Zephyr Break'},
+'Periapt of Wound Closure':{i:'https://bg3.wiki/w/images/thumb/0/01/Periapt_of_Wound_Closure_Unfaded.png/64px-Periapt_of_Wound_Closure_Unfaded.png.webp',t:'Auto-stabilise when downed, and Max healing dice.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'uncommon',p:'Auto-stabilize, max healing'},
+'Phalar Aluve':{i:'https://bg3.wiki/w/images/thumb/5/54/Longsword_%2B1_Unfaded.png/64px-Longsword_%2B1_Unfaded.png.webp',t:'+1 Finesse, and Sing or Shriek.',d:'1d8 + 1',dt:'Slashing',a:'',e:'+1',ty:'Longswords',r:'rare',p:'Sing (buff) or Shriek (debuff)'},
+'Potent Robe':{i:'https://bg3.wiki/w/images/thumb/6/6c/Potent_Robe_Unfaded.png/64px-Potent_Robe_Unfaded.png.webp',t:'CHA to cantrips, and Temp HP.',d:'',dt:'',a:'10',e:'',ty:'Clothing',r:'very rare',p:'CHA to cantrips, temp HP'},
+'Rhapsody':{i:'https://bg3.wiki/w/images/thumb/b/bd/Rhapsody_Unfaded.png/64px-Rhapsody_Unfaded.png.webp',t:'+3, and +1 per kill (max 3).',d:'1d4 + 3',dt:'Piercing',a:'',e:'+3',ty:'daggers',r:'legendary',p:'+3 DMG, +3 DC (3 kills)'},
+'Ring of Arcane Synergy':{i:'https://bg3.wiki/w/images/thumb/8/85/Ring_B_Silver_A_1_Unfaded.png/64px-Ring_B_Silver_A_1_Unfaded.png.webp',t:'Arcane Synergy on hit.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'rare',p:'Arcane Synergy on hit'},
+'Ring of Protection':{i:'https://bg3.wiki/w/images/thumb/1/12/Ring_of_Protection_Unfaded.png/64px-Ring_of_Protection_Unfaded.png.webp',t:'+1 AC, and +1 all Saves.',d:'',dt:'',a:'+1 AC',e:'',ty:'Rings',r:'rare',p:'+1 AC, +1 Saves'},
+'Ring of Regeneration':{i:'https://bg3.wiki/w/images/thumb/1/12/Ring_of_Regeneration_Unfaded.png/64px-Ring_of_Regeneration_Unfaded.png.webp',t:'Regain 1-4 HP per turn, and Regrow limbs.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'very rare',p:'1-4 HP/turn'},
+'Risky Ring':{i:'https://bg3.wiki/w/images/thumb/2/22/Ring_E_Gold_A_1_Unfaded.png/64px-Ring_E_Gold_A_1_Unfaded.png.webp',t:'Advantage on ALL Attack Rolls.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'rare',p:'Advantage on ALL attacks'},
+'Robe of the Weave':{i:'https://bg3.wiki/w/images/thumb/0/0e/Robe_of_the_Weave_Unfaded.png/64px-Robe_of_the_Weave_Unfaded.png.webp',t:'+2 Spell DC, and +1 Attack.',d:'',dt:'',a:'10',e:'',ty:'Clothing',r:'very rare',p:'+2 Spell DC, +1 Attack'},
+'Shield of Devotion':{i:'https://bg3.wiki/w/images/thumb/a/a3/Shield_of_Devotion_Unfaded.png/64px-Shield_of_Devotion_Unfaded.png.webp',t:'+2 AC, and +1 Spell DC.',d:'',dt:'',a:'+2 AC',e:'',ty:'Shields',r:'rare',p:'+1 Spell DC'},
+'Shield of Faith':{i:'https://bg3.wiki/w/images/thumb/8/83/Shield_of_Faith_Icon.webp/64px-Shield_of_Faith_Icon.webp',t:'Shield of Faith is a level 1 abjuration spell that grants +2 AC.',d:'',dt:'',a:'+2 AC',e:'',ty:'Spell',r:'common',p:'Bonus action, concentration'},
+'Silver Sword of the Astral Plane':{i:'https://bg3.wiki/w/images/thumb/5/5c/Githyanki_Greatsword_Unfaded.png/64px-Githyanki_Greatsword_Unfaded.png.webp',t:'+3, Soulbreaker stuns on hit, and Githyanki get +1d6 Psychic.',d:'2d6 + 3',dt:'Slashing',a:'',e:'+3',ty:'Greatswords',r:'legendary',p:'Soulbreaker'},
+'Spellcrux Amulet':{i:'https://bg3.wiki/w/images/thumb/a/a3/Amulet_Necklace_D_Gold_A_1_Unfaded.png/64px-Amulet_Necklace_D_Gold_A_1_Unfaded.png.webp',t:'Regain any expended spell slot once per day.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'rare',p:'Restore spell slot 1/day'},
+'Staff of Spellpower':{i:'https://bg3.wiki/w/images/thumb/5/5d/Quarterstaff_PlusOne_Unfaded.png/64px-Quarterstaff_PlusOne_Unfaded.png.webp',t:'+1 DC/Attack, and Regain slot.',d:'1d6 + 2',dt:'Bludgeoning',a:'',e:'+2',ty:'Quarterstaves',r:'very rare',p:'Freecast 1/short rest'},
+'Strange Conduit Ring':{i:'https://bg3.wiki/w/images/thumb/d/d0/Ring_F_Silver_A_1_Unfaded.png/64px-Ring_F_Silver_A_1_Unfaded.png.webp',t:'+1-4 Psychic damage while concentrating.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'rare',p:'+1-4 Psychic while concentrating'},
+'Sylvan Scimitar':{i:'https://bg3.wiki/w/images/thumb/d/d3/Scimitar_PlusOne_Unfaded.png/64px-Scimitar_PlusOne_Unfaded.png.webp',t:'+1 Finesse, and CHA attacks.',d:'1d6 + 1',dt:'Slashing',a:'',e:'+1',ty:'Scimitars',r:'rare',p:'CHA to attack/damage'},
+'Titanstring Bow':{i:'https://bg3.wiki/w/images/thumb/7/7a/Longbow_PlusOne_Unfaded.png/64px-Longbow_PlusOne_Unfaded.png.webp',t:'+1, and STR mod to damage.',d:'1d8 + 1',dt:'Piercing',a:'',e:'+1',ty:'Longbows',r:'rare',p:'STR to damage'},
+'Unseen Menace':{i:'https://bg3.wiki/w/images/thumb/b/bf/Unseen_Menace_Unfaded.png/64px-Unseen_Menace_Unfaded.png.webp',t:'+1, Invisible, 19-20 crit, and ADV.',d:'1d10 + 1',dt:'Piercing',a:'',e:'+1',ty:'Pikes',r:'rare',p:'Invisible weapon, 19-20 crit'},
+'Warped Headband of Intellect':{i:'https://bg3.wiki/w/images/thumb/0/05/Warped_Headband_of_Intellect_Unfaded.png/64px-Warped_Headband_of_Intellect_Unfaded.png.webp',t:'Sets Intelligence to 17.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'uncommon',p:'INT 17'},
+'Yuan-Ti Scale Mail':{i:'https://bg3.wiki/w/images/thumb/7/7d/Scale_Mail_PlusTwo_Unfaded.png/64px-Scale_Mail_PlusTwo_Unfaded.png.webp',t:'AC 15, and ADV on CON saves.',d:'',dt:'',a:'15',e:'',ty:'Medium Armour',r:'very rare',p:'CON save advantage'},
+'Amulet of Greater Health':{i:'https://bg3.wiki/w/images/thumb/2/24/Amulet_of_Greater_Health_Unfaded.png/64px-Amulet_of_Greater_Health_Unfaded.png.webp',t:'CON 23, and ADV on CON saves.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'very rare',p:'CON 23, +5 HP/turn'},
+'Amulet of the Devout':{i:'https://bg3.wiki/w/images/thumb/a/af/Amulet_of_the_devout_Unfaded.png/64px-Amulet_of_the_devout_Unfaded.png.webp',t:'+2 Spell DC, and +1 CD.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'very rare',p:'+2 Spell DC, +1 CD'},
+'Gloves of Battlemage Power':{i:'https://bg3.wiki/w/images/thumb/f/fe/Gloves_Metal_I_Unfaded.png/64px-Gloves_Metal_I_Unfaded.png.webp',t:'Arcane Acuity on condition.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'very rare',p:'Arcane Acuity on condition'},
+'Killer\'s Sweetheart':{i:'https://bg3.wiki/w/images/thumb/d/db/Ring_I_Gold_A_1_Unfaded.png/64px-Ring_I_Gold_A_1_Unfaded.png.webp',t:'Auto-crit after kill.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'very rare',p:'Auto-crit after kill'},
+'Melf\'s First Staff':{i:'https://bg3.wiki/w/images/thumb/1/1a/Magic_Staff_B_Unfaded.png/64px-Magic_Staff_B_Unfaded.png.webp',t:"+1 DC/Attack, and Acid Arrow.",d:'1d6 + 1',dt:'Bludgeoning',a:'',e:'+1',ty:'Quarterstaves',r:'very rare',p:"Melf's Acid Arrow"},
+'Quickspell Gloves':{i:'https://bg3.wiki/w/images/thumb/f/f9/Gloves_Leather_D_Unfaded.png/64px-Gloves_Leather_D_Unfaded.png.webp',t:'Illusion/Enchant as BA.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'very rare',p:'Illusion/Enchantment as BA'},
+'Reaper\'s Embrace':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Selûne\'s Spear of Night':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Soulbreaker':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Sword of Balduran':{i:'https://bg3.wiki/w/images/thumb/5/57/Balduran_Giantslayer_Unfaded.png/64px-Balduran_Giantslayer_Unfaded.png.webp',t:'+3, +1d4+2, and Heal 2 HP.',d:'1d8 + 3',dt:'Slashing',a:'',e:'+3',ty:'Longswords',r:'legendary',p:'+1d4+2 damage, Heal 2 HP'},
+'Viconia\'s Walking Fortress':{i:'https://bg3.wiki/w/images/thumb/7/76/Viconia%27s_Walking_Fortress_Unfaded.png/64px-Viconia%27s_Walking_Fortress_Unfaded.png.webp',t:"+3 AC, Crit immune, and Reflect.",d:'',dt:'',a:'+3 AC',e:'',ty:'Shields',r:'legendary',p:'Crit immune, Reflect Shield'},
+'Dead Shot':{i:'https://bg3.wiki/w/images/thumb/7/7a/Longbow_PlusOne_Unfaded.png/64px-Longbow_PlusOne_Unfaded.png.webp',t:'+2, 19-20 crit, and ADV.',d:'1d8 + 2',dt:'Piercing',a:'',e:'+2',ty:'Longbows',r:'very rare',p:'19-20 crit, Advantage'},
+'Feywild Semblance':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Adamantine Splint Mail':{i:'https://bg3.wiki/w/images/thumb/7/7a/Adamantine_Splint_Mail_Unfaded.png/64px-Adamantine_Splint_Mail_Unfaded.png.webp',t:'AC 18, Crit immune, and Reeling.',d:'',dt:'',a:'18',e:'',ty:'Heavy Armour',r:'very rare',p:'Crit immune, Reeling on attackers'},
+'Adamantine Scale Mail':{i:'https://bg3.wiki/w/images/thumb/7/7b/Adamantine_Scale_Mail_Unfaded.png/64px-Adamantine_Scale_Mail_Unfaded.png.webp',t:'AC 16, Crit immune, and Reeling.',d:'',dt:'',a:'16',e:'',ty:'Medium Armour',r:'very rare',p:'Crit immune, Reeling on attackers'},
+'Duellist\'s Prerogative':{i:'https://bg3.wiki/w/images/thumb/8/8a/Duellist%27s_Prerogative_Unfaded.png/64px-Duellist%27s_Prerogative_Unfaded.png.webp',t:"+3, Elegant Duelist, and Withering Cut.",d:'1d8 + 3',dt:'Piercing',a:'',e:'+3',ty:'Rapiers',r:'legendary',p:'Elegant Duelist, Withering Cut'},
+'Absolute\'s Shield':{i:'',t:'',d:'',dt:'',a:'',e:'',ty:'',r:'',p:''},
+'Resonance Stone':{i:'https://bg3.wiki/w/images/thumb/3/3e/Resonance_Stone_Unfaded.png/64px-Resonance_Stone_Unfaded.png.webp',t:'Doubles Psychic damage in aura.',d:'',dt:'',a:'',e:'',ty:'Quest Item',r:'rare',p:'Doubles Psychic damage'},
+
+'Ring of Absolute Force':{i:'https://bg3.wiki/w/images/thumb/6/68/Ring_of_Absolute_Force_Unfaded.png/64px-Ring_of_Absolute_Force_Unfaded.png.webp',t:'Grants Thunderwave.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:''},
+'The Whispering Promise':{i:'https://bg3.wiki/w/images/thumb/a/af/Ring_F_1_Unfaded.png/64px-Ring_F_1_Unfaded.png.webp',t:'Bless on healed allies.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:''},
+'Haste Helm':{i:'https://bg3.wiki/w/images/thumb/d/d1/Haste_Helm_Unfaded.png/64px-Haste_Helm_Unfaded.png.webp',t:'Bonus movement for 3 turns at combat start.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'rare',p:''},
+'Deathstalker mantle':{i:'https://bg3.wiki/w/images/thumb/2/27/The_Deathstalker_Mantle_Unfaded.png/64px-The_Deathstalker_Mantle_Unfaded.png.webp',t:'Invisibility on kill.',d:'',dt:'',a:'',e:'',ty:'Cloaks',r:'rare',p:''},
+'Craterflesh Gloves':{i:'https://bg3.wiki/w/images/thumb/6/62/Gloves_Metal_C_Unfaded.png/64px-Gloves_Metal_C_Unfaded.png.webp',t:'+1d6 Force on crit.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'very rare',p:''},
+'Gauntlets of Hill Giant Strength':{i:'https://bg3.wiki/w/images/thumb/e/ec/Gauntlets_of_Hill_Giant_Strength_Unfaded.png/64px-Gauntlets_of_Hill_Giant_Strength_Unfaded.png.webp',t:"STR 23.",d:'',dt:'',a:'',e:'',ty:'Gloves',r:'legendary',p:''},
+'Circlet of Blasting':{i:'https://bg3.wiki/w/images/thumb/4/43/Circlet_of_Blasting_Unfaded.png/64px-Circlet_of_Blasting_Unfaded.png.webp',t:'Grants Scorching Ray once per Short Rest.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'uncommon',p:''},
+'The Protecty Sparkswall':{i:'https://bg3.wiki/w/images/thumb/9/93/The_Protecty_Sparkswall_Unfaded.png/64px-The_Protecty_Sparkswall_Unfaded.png.webp',t:"+1 Spell DC/AC with charges.",d:'',dt:'',a:'',e:'',ty:'Clothing',r:'uncommon',p:''},
+"Wapira's Crown":{i:'https://bg3.wiki/w/images/thumb/5/52/Wapiras_Crown_Unfaded.png/64px-Wapiras_Crown_Unfaded.png.webp',t:"Heal self when healing others.",d:'',dt:'',a:'',e:'',ty:'Helmets',r:'rare',p:''},
+"Hellrider's Pride":{i:'https://bg3.wiki/w/images/thumb/7/76/Gloves_Metal_1_Unfaded.png/64px-Gloves_Metal_1_Unfaded.png.webp',t:"Healed allies resist physical.",d:'',dt:'',a:'',e:'',ty:'Gloves',r:'rare',p:''},
+'Boots of Aid and Comfort':{i:'https://bg3.wiki/w/images/thumb/1/18/Boots_of_Aid_and_Comfort_Unfaded.png/64px-Boots_of_Aid_and_Comfort_Unfaded.png.webp',t:'THP when healing allies.',d:'',dt:'',a:'',e:'',ty:'Boots',r:'uncommon',p:''},
+'Amulet of Misty Step':{i:'https://bg3.wiki/w/images/thumb/e/ef/Amulet_Necklace_B_Silver_A_1_Unfaded.png/64px-Amulet_Necklace_B_Silver_A_1_Unfaded.png.webp',t:'Misty Step 1/short rest.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'rare',p:''},
+'Staff of Arcane Blessing':{i:'https://bg3.wiki/w/images/thumb/4/48/Magic_Staff_A_Unfaded.png/64px-Magic_Staff_A_Unfaded.png.webp',t:'Grants Bless, and Extends duration.',d:'',dt:'',a:'',e:'',ty:'Quarterstaves',r:'rare',p:''},
+'Glowing Shield':{i:'https://bg3.wiki/w/images/thumb/5/55/Glowing_Shield_Unfaded.png/64px-Glowing_Shield_Unfaded.png.webp',t:'THP on damage taken.',d:'',dt:'',a:'',e:'',ty:'Shields',r:'rare',p:''},
+'The Reviving Hands':{i:'https://bg3.wiki/w/images/thumb/8/80/Gloves_Metal_D_Unfaded.png/64px-Gloves_Metal_D_Unfaded.png.webp',t:'Revivify, and +1d6 on heal.',d:'',dt:'',a:'',e:'',ty:'Gloves',r:'legendary',p:''},
+'Mantle of the Holy Warrior':{i:'https://bg3.wiki/w/images/thumb/c/c8/Mantle_of_the_Holy_Warrior_Unfaded.png/64px-Mantle_of_the_Holy_Warrior_Unfaded.png.webp',t:"Crusader's Mantle.",d:'',dt:'',a:'',e:'',ty:'Cloaks',r:'very rare',p:''},
+'Grymskull Helm':{i:'https://bg3.wiki/w/images/thumb/d/db/Grymskull_Helm_Unfaded.png/64px-Grymskull_Helm_Unfaded.png.webp',t:'The Grymskull Helm is a very rare helmet offering Critical Hit protection.',d:'',dt:'',a:'',e:'',ty:'Helmets',r:'very rare',p:''},
+'Moondrop Pendant':{i:'https://bg3.wiki/w/images/thumb/1/1b/Moondrop_Pendant_Unfaded.png/64px-Moondrop_Pendant_Unfaded.png.webp',t:'No OAs below 50% HP.',d:'',dt:'',a:'',e:'',ty:'Amulets',r:'uncommon',p:''},
+"Crusher's Ring":{i:'https://bg3.wiki/w/images/thumb/f/f5/Crushers_Ring_Unfaded.png/64px-Crushers_Ring_Unfaded.png.webp',t:"+3m movement.",d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:''},
+"Broodmother's Revenge":{i:'https://bg3.wiki/w/images/thumb/9/9c/Amulet_Necklace_F_Bronze_A_1_Unfaded.png/64px-Amulet_Necklace_F_Bronze_A_1_Unfaded.png.webp',t:"+1d6 Poison on heal.",d:'',dt:'',a:'',e:'',ty:'Amulets',r:'uncommon',p:''},
+'Sword of Justice':{i:'https://bg3.wiki/w/images/thumb/5/59/Sword_of_Justice_Unfaded.png/64px-Sword_of_Justice_Unfaded.png.webp',t:"+1, and Tyr's Protection (Bless).",d:'',dt:'',a:'',e:'',ty:'Longswords',r:'rare',p:''},
+'Bow of Awareness':{i:'https://bg3.wiki/w/images/thumb/0/08/Shortbow_PlusOne_Unfaded.png/64px-Shortbow_PlusOne_Unfaded.png.webp',t:"+1, and +1 Initiative.",d:'',dt:'',a:'',e:'',ty:'Longbows',r:'uncommon',p:''},
+'Hunting Shortbow':{i:'https://bg3.wiki/w/images/thumb/0/08/Shortbow_PlusOne_Unfaded.png/64px-Shortbow_PlusOne_Unfaded.png.webp',t:"Advantage vs Monstrosities, and Hunter\'s Mark.",d:'',dt:'',a:'',e:'',ty:'Shortbows',r:'uncommon',p:''},
+'Darkfire Shortbow':{i:'https://bg3.wiki/w/images/thumb/0/08/Shortbow_PlusOne_Unfaded.png/64px-Shortbow_PlusOne_Unfaded.png.webp',t:'+2, Haste once per Long Rest, and Fire/Cold resistance.',d:'1d6 + 2',dt:'Piercing',a:'',e:'+2',ty:'Shortbows',r:'very rare',p:'Haste 1/long rest, Fire/Cold resist'},
+'Balduran\'s Giantslayer':{i:'https://bg3.wiki/w/images/thumb/5/57/Balduran_Giantslayer_Unfaded.png/64px-Balduran_Giantslayer_Unfaded.png.webp',t:'+3, 2x STR, and ADV vs Large.',d:'2d6 + 3',dt:'Slashing',a:'',e:'+3',ty:'Greatswords',r:'legendary',p:'Giantslayer: 2x STR mod, Adv vs Large'},
+'Sunwalker\'s Gift':{i:'https://bg3.wiki/w/images/thumb/0/04/Ring_H_Silver_A_1_Unfaded.png/64px-Ring_H_Silver_A_1_Unfaded.png.webp',t:'Darkvision, and Blind immune.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'uncommon',p:'Darkvision, Blind immune'},
+'Crypt Lord Ring':{i:'https://bg3.wiki/w/images/thumb/d/db/Ring_I_Gold_A_1_Unfaded.png/64px-Ring_I_Gold_A_1_Unfaded.png.webp',t:'Create Undead 1/day.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'rare',p:'Create Undead 1/day'},
+'Till Death Do Us Part':{i:'https://bg3.wiki/w/images/thumb/1/19/Partner_Ring_A_Unfaded.png/64px-Partner_Ring_A_Unfaded.png.webp',t:'Beacon of Hope 1/day.',d:'',dt:'',a:'',e:'',ty:'Rings',r:'very rare',p:'Beacon of Hope 1/day'},
+'Fleshmelter Cloak':{i:'https://bg3.wiki/w/images/thumb/e/ee/Fleshmelter_Cloak_Unfaded.png/64px-Fleshmelter_Cloak_Unfaded.png.webp',t:'1d4 Acid to attackers.',d:'',dt:'',a:'',e:'',ty:'Cloaks',r:'very rare',p:''},
+'Hellriders':{i:'https://bg3.wiki/w/images/thumb/b/b1/Hand_Crossbow_PlusOne_Unfaded.png/64px-Hand_Crossbow_PlusOne_Unfaded.png.webp',t:'+1 Initiative, and +1 Attack.',d:'1d6 + 1',dt:'Piercing',a:'',e:'+1',ty:'Hand Crossbows',r:'rare',p:'+1 Initiative'},
+'Adamantine Shield':{i:'https://bg3.wiki/w/images/thumb/a/ad/Adamantine_Shield_Unfaded.png/64px-Adamantine_Shield_Unfaded.png.webp',t:'+2 AC, Prevents Critical Hits, and Applies Reeling to attackers.',d:'',dt:'',a:'+2 AC',e:'',ty:'Shields',r:'rare',p:'Crit immune, Reeling on attackers'},
+};
+
+// ─── ITEM EFFECTS (clear descriptions of what each effect does) ─────
+const ITEM_EFFECTS = {
+  'Resonance Stone': 'Carry for Shadow Blade/psychic burst setups. Aura makes nearby creatures vulnerable to Psychic damage, but also affects allies, so manage positioning.',
+  'Diadem of Arcane Synergy': 'After you inflict a condition (damage, spell, or weapon hit), your weapon attacks add your CHA modifier as bonus damage for 2 turns.',
+  'Ring of Arcane Synergy': 'After dealing damage with a cantrip or weapon, your weapon attacks add your CHA modifier as bonus damage.',
+  'Potent Robe': 'Your cantrips deal bonus damage equal to your Charisma modifier. Gain temporary HP equal to your CHA modifier each turn.',
+  'Callous Glow Ring': 'Deals +2 Radiant damage to all creatures that are illuminated (Light, Daylight, or Torch).',
+  'Coruscation Ring': 'Spell damage applies Radiating Orb: -1 to enemy Attack Rolls per stack for 2 turns.',
+  'Luminous Armour': 'Radiant damage triggers a 6m shockwave applying Radiating Orbs to nearby enemies.',
+  'Luminous Gloves': 'Radiant damage applies 2 stacks of Radiating Orb (-1 Attack per stack) to the target.',
+  'Boots of Stormy Clamour': 'Inflicting a condition applies Reverberation: -1 to STR/DEX/CON saves per stack; 1d4 Thunder at 5 stacks.',
+  'Helldusk Gloves': 'Weapon attacks deal +1d6 Fire damage. Spells gain +1 to Spell Attack Rolls.',
+  'Helldusk Armour': 'Immune to Fire damage. All incoming damage reduced by 3. Bonus Action: cast Fly (no concentration).',
+  'Amulet of Greater Health': 'Sets Constitution to 23. Advantage on Constitution saves. Regain 1d4+5 HP per turn.',
+  'Cloak of Protection': '+1 Armour Class. +1 to all Saving Throws.',
+  'Ring of Protection': '+1 Armour Class. +1 to all Saving Throws.',
+  'Helm of Balduran': '+1 AC. Immune to Stun. Immune to Critical Hits. Regain 2 HP per turn.',
+  'Markoheshkir': '+1 Spell Save DC and Spell Attack Rolls. Kereska\'s Favour: choose a damage type to gain resistance and bonus damage for 10 turns.',
+  'Silver Sword of the Astral Plane': 'Legendary +3 Greatsword. Soulbreaker: Stun on hit (CON save). Githyanki: +1d6 Psychic, advantage on Mental saves.',
+  'Armour of Persistence': 'Permanent Blade Ward + Warding Bond.',
+  'Boots of Persistence': 'Freedom of Movement + Longstrider.',
+  'Cloak of the Weave': '+1 Spell DC/attack. Conc. advantage.',
+  'Yuan-Ti Scale Mail': 'AC 14+DEX(3). Advantage on CON saves.',
+  'Armour of Agility': 'AC 15+DEX(full). +2 Initiative. Cat\'s Grace.',
+  'Hood of the Weave': '+2 Spell DC, +1 Spell Attack.',
+  'Robe of the Weave': '+2 Spell DC, +1 Attack. Spell resistance.',
+  'Birthright': 'CHA +2 (max 22).',
+  'Legacy of the Masters': '+2 Attack, +2 Damage.',
+  'Spellcrux Amulet': 'Regain any spell slot 1/day.',
+  'Strange Conduit Ring': '+1-4 Psychic while concentrating.',
+  'Sylvan Scimitar': 'Finesse. Use spellcasting mod for attacks.',
+  'Belm': '+2 Scimitar. Extra bonus attack when dual-wielding.',
+  'Crimson Mischief': '+2 Shortsword. +7 to wounded targets.',
+  'Staff of Spellpower': '+1 DC/attack. Regain slot 1/short rest.',
+  'Viconia\'s Walking Fortress': '+3 Shield. Crit immune. Reflect Shield.',
+  'Shield of Devotion': '+2 AC. +1 Spell DC. Free heal 1/day.',
+  'Hat of Fire Acuity': 'Arcane Acuity on Fire damage (up to +7 DC).',
+  'Warped Headband of Intellect': 'INT 17.',
+  'Quickspell Gloves': 'Illusion/enchantment as bonus action.',
+  'Phalar Aluve': 'Sing: allies +1d4. Shriek: enemies -1d4 saves.',
+  'Rhapsody': '+3 Dagger. +1 DMG/DC per kill (max 3).',
+  'Sword of Balduran': '+3 Longsword. +1d4. Heal 2 HP on hit.',
+  'Nyrulna': '+3 Trident. AOE Thunder. Returns. Speed+Jump.',
+  'Gontr Mael': '+3 Longbow. Celestial Haste. Guiding Light.',
+  'Titanstring Bow': 'STR mod to damage. Pairs with STR elixir.',
+  'Unseen Menace': '+1 Pike. Advantage on attacks. 19-20 crit.',
+  'Halberd of Vigilance': '+2 Init. Adv on opportunity attacks.',
+  'Dead Shot': 'Longbow. 19-20 crit. +2 Attack. Advantage.',
+  'Caustic Band': '+2 Acid on weapon attacks.',
+  'Killer\'s Sweetheart': 'Auto-crit after kill.',
+  'Periapt of Wound Closure': 'Auto-stabilise. Max healing dice.',
+  'Risky Ring': 'Advantage on ALL attacks.',
+  'Feywild Semblance': 'Advantage on mental saves.',
+  'Gloves of Dexterity': 'DEX 18. +1 Attack.',
+  'Bracers of Defence': '+2 AC when unarmoured.',
+  'Boots of Speed': 'Dash as bonus action.',
+  'Boots of Arcane Bolstering': '+1 DC after not moving.',
+  'Elegant Studded Leather': 'AC 14. +2 Init. Stealth advantage.',
+  'Selûne\'s Spear of Night': '+3 Spear. Adv CON/WIS saves.',
+  'Blood of Lathander': '+3 Mace. Blind undead. Free Revivify.',
+  'Devotee\'s Mace': '+3 Mace. +1d8 Radiant. +3 healing.',
+  'Armour of Landfall': '+1 DC. Adv CON saves.',
+  'Armour of Moonbasking': 'AC 11. 22 temp HP 1/day.',
+  'Reaper\'s Embrace': 'AC 19. +1 Necrotic. Free Fear.',
+  'Gloves of Battlemage Power': '+1 DC on condition (stacks).',
+  'Melf\'s First Staff': '+1 DC/Attack. Free Acid Arrow.',
+  'Shield of Faith': '+2 AC (bonus action, concentration).',
+
+  'Haste Helm': 'Grants Momentum (3m extra movement) at the start of combat for 3 turns.',
+  'Deathstalker mantle': 'When you kill a creature, you become Invisible for 1 turn. Once per Short Rest.',
+  'Craterflesh Gloves': 'When you score a Critical Hit, deal additional 1d6 Force damage.',
+  'Gauntlets of Hill Giant Strength': 'Sets Strength to 23. Frees all ASIs for other stats.',
+  'Circlet of Blasting': 'Grants the Scorching Ray spell. Can be used once per Short Rest.',
+  'The Protecty Sparkswall': '+1 to Spell Save DC and Armour Class while you have Lightning Charges.',
+  'Wapira\'s Crown': 'When you heal another creature, you regain hit points equal to 2 + the target\'s healing.',
+  'Hellrider\'s Pride': 'When you heal a creature, they gain Resistance to physical damage (Bludgeoning/Piercing/Slashing).',
+  'Boots of Aid and Comfort': 'When you heal a creature, they gain 3 Temporary HP.',
+  'Amulet of Misty Step': 'Grants the Misty Step spell. Once per Short Rest.',
+  'Staff of Arcane Blessing': 'Grants the Bless spell. Also extends Bless duration by 2 turns.',
+  'Glowing Shield': 'When you take damage, gain Temporary HP equal to your Proficiency Bonus. Once per Short Rest.',
+  'The Reviving Hands': 'Grants the Revivify spell. Also heals an additional 1d6 when healing others.',
+  'Mantle of the Holy Warrior': 'Grants the Crusader\'s Mantle spell (1d4 Radiant to allies). Once per Short Rest.',
+  'Grymskull Helm': 'Prevents Critical Hits against the wearer. Also grants resistance to Fire damage.',
+  'Moondrop Pendant': 'Prevents Attacks of Opportunity against you when you are below 50% HP.',
+  'Crusher\'s Ring': 'Increases movement speed by 3m.',
+  'Broodmother\'s Revenge': 'When healed, your weapon attacks deal an extra 1d6 Poison damage until your next Long Rest.',
+  'Sword of Justice': '+1 Greatsword. Grants the Tyr\'s Protection spell (Bless as a reaction).',
+  'Bow of Awareness': '+1 Shortbow. +1 to Initiative rolls.',
+  'Fleshmelter Cloak': 'When a creature hits you with a melee attack, they take 1d4 Acid damage.',
+  'Duellist\'s Prerogative': '+3 Rapier (Finesse). Elegant Duelist (+2 AC), Withering Cut, Reactive Strike.',
+  'Adamantine Scale Mail': 'AC 16 Medium Armour. Crit immune. Reeling on attackers.',
+  'Darkfire Shortbow': 'Shortbow +2. Haste 1/day. Fire/Cold resistance.',
+  'Balduran\'s Giantslayer': '+3 Greatsword. 2x STR mod damage. Advantage vs Large enemies.',
+  'Sunwalker\'s Gift': 'Grants Darkvision and Blind immunity.',
+  'Crypt Lord Ring': 'Cast Create Undead once per Long Rest.',
+  'Till Death Do Us Part': 'Grants Beacon of Hope spell once per Long Rest.',
+  'Hellriders': 'Hand Crossbow. +1 Initiative. +1 Attack.',
+  'Adamantine Shield': 'Shield. Crit immune. Reeling on attackers.',
+};
+
+// ─── PROGRESSION DATA (guide-style) ────────────────────────────────
+const PROG = {
+  hexblade: [
+    null,
+    {tag:'Build Foundation — Warlock 1', items:[
+      {c:'Subclass',n:'Hexblade',d:'CHA for weapon attacks. Medium armour + shields + martial weapons.'},
+      {c:'Cantrip',n:'Eldritch Blast',d:'Your best ranged damage. Multiple beams at higher levels.'},
+      {c:'Cantrip',n:'Booming Blade',d:'Melee cantrip that punishes enemy movement with thunder damage.'},
+      {c:'Spell',n:'Hex',d:'Bonus action 1d6 Necrotic rider. Moves between targets.'},
+      {c:'Spell',n:'Wrathful Smite',d:'1d6 Psychic + possibly Frighten. First smite spell.'}
+    ]},
+    {tag:'Warlock 2 — Invocations', items:[
+      {c:'Spell',n:'Hellish Rebuke',d:'Reaction: 2d10 Fire when hit. Keep one slot in reserve.'},
+      {c:'Spell',n:'Shield',d:'Reaction: +5 AC. Your panic button — save a slot for this.'},
+      {c:'Invocation',n:"Devil's Sight",d:'See in magical darkness. Combos with Darkness / Shadow Blade advantage.'},
+      {c:'Invocation',n:'One with Shadows',d:'Become Invisible while standing still in darkness. Stealth opener.'}
+    ]},
+    {tag:'Warlock 3 — Pact Boon', items:[
+      {c:'Spell',n:'Shadow Blade',d:'Summon a 2d8 Psychic shortsword. Your main weapon for the entire game.'},
+      {c:'Pact',n:'Pact of the Chain',d:'Familiar (imp/quasit). Better than Blade since you already Bind Hexed Weapon.'}
+    ]},
+    {tag:'Warlock 4 — Feat', items:[
+      {c:'Cantrip',n:'Mage Hand',d:'Spectral hand for manipulation and puzzles.'},
+      {c:'Spell',n:'Darkness',d:'Obscures area. You see through it with Devil\'s Sight for free advantage.'},
+      {c:'Feat',n:'Charisma +2 (→19)',d:'Auntie Ethel hair pushes this to 20. Everything scales off CHA.'}
+    ]},
+    {tag:'Warlock 5 — Extra Attack', items:[
+      {c:'Invocation',n:'Repelling Blast',d:'Push enemies 4.5m with Eldritch Blast. Cliff kills + positioning.'},
+      {c:'Spell',n:'Counterspell',d:'Shut down enemy casters. Keep a spell slot ready.'},
+      {c:'Feature',n:'Extra Attack',d:'Two attacks per action with bound pact weapon (not Shadow Blade).'}
+    ]},
+    {tag:'Warlock 6 — Capstone', items:[
+      {c:'Spell',n:'Misty Step',d:'Bonus action teleport. Drop Hellish Rebuke, pick this up.'},
+      {c:'Spell',n:'Hunger of Hadar',d:'Blind+damage zone. Devil\'s Sight sees through it.'},
+      {c:'Feature',n:'Accursed Spectre',d:'Kill a humanoid → summon a spectre ally. Once per day.'}
+    ]},
+    {tag:'Multiclass — Paladin 1', items:[
+      {c:'Subclass',n:'Oath of Vengeance',d:'Vow of Enmity (Advantage), Abjure Enemy (Frighten). Burst subclass.'},
+      {c:'Feature',n:'Lay on Hands',d:'Heal or cure poison/disease. Oath Charges pool.'},
+      {c:'Feature',n:'Divine Sense',d:'Advantage vs celestials, fiends, undead. Bonus action.'},
+      {c:'Feature',n:"Inquisitor's Might",d:'+CHA Radiant damage to weapon attacks. Can Daze enemies.'}
+    ]},
+    {tag:'Paladin 2 — Divine Smite', items:[
+      {c:'Style',n:'Defence Fighting Style',d:'+1 AC while wearing armour. Always active.'},
+      {c:'Spell',n:'Divine Smite',d:'Convert spell slots into burst Radiant damage on melee hit. Core damage.'},
+      {c:'Spell',n:'Thunderous Smite',d:'1d6 Thunder + push + prone. Bonus action.'},
+      {c:'Spell',n:'Command',d:'Control spell: flee, approach, drop, grovel. Wisdom save.'},
+      {c:'Spell',n:'Shield of Faith',d:'+2 AC concentration buff. Bonus action.'}
+    ]},
+    {tag:'Paladin 3 — Oath Features', items:[
+      {c:'Feature',n:'Abjure Enemy',d:'Frighten + Disadvantage on attacks/checks. Channel Oath.'},
+      {c:'Feature',n:'Vow of Enmity',d:'Advantage on ALL attacks vs one enemy. Channel Oath. Boss killer.'},
+      {c:'Spell',n:"Hunter's Mark",d:'1d6 weapon damage. Bonus action, concentration.'},
+      {c:'Spell',n:'Bane',d:'-1d4 to enemy attacks and saves. Up to 3 targets.'},
+      {c:'Spell',n:'Searing Smite',d:'1d6 Fire + ongoing burn. Situational.'}
+    ]},
+    {tag:'Paladin 4 — Feat', items:[
+      {c:'Spell',n:'Compelled Duel',d:'Force one enemy to focus you. Protects allies.'},
+      {c:'Feat',n:'Alert',d:'+5 Initiative. Going first lets you delete a threat before it acts.'}
+    ]},
+    {tag:'Paladin 5 — Extra Attack', items:[
+      {c:'Spell',n:'Magic Weapon',d:'Enchant a weapon with +1 attack/damage for 10 turns.'},
+      {c:'Feature',n:'Extra Attack',d:'Two attacks per action. NOW WORKS WITH SHADOW BLADE. Core power spike.'}
+    ]},
+    {tag:'Paladin 6 — Aura of Protection', items:[
+      {c:'Spell',n:'Protection from Poison',d:'Advantage vs poison. Resistance to poison damage.'},
+      {c:'Feature',n:'Aura of Protection',d:'Add CHA modifier to ALL saving throws for you and nearby allies. Best paladin feature.'}
+    ]}
+  ],
+  gale: [
+    null,
+    {tag:'Wizard 1 — Foundation', items:[
+      {c:'Subclass',n:'Wizard',d:'Scribe scrolls, versatile spellbook. Arcane Recovery restores slots on Short Rest.'},
+      {c:'Cantrip',n:'Ray of Frost',d:'1d8 Cold + slow enemy movement by 3m. Kite melee attackers.'},
+      {c:'Cantrip',n:'Acid Splash',d:'1d6 Acid to two adjacent targets. Decent early AOE.'},
+      {c:'Cantrip',n:'Fire Bolt',d:'1d10 Fire. Highest damage cantrip. Ignites surfaces.'},
+      {c:'Spell',n:'Mage Armour',d:'Cast after every Long Rest. Sets AC to 13 + DEX.'},
+      {c:'Spell',n:'Magic Missile',d:'3 darts, always hit. 1d4+1 Force each. Finisher.'},
+      {c:'Spell',n:'Thunderwave',d:'2d8 Thunder + knockback. Getaway tool or cliff kill.'},
+      {c:'Spell',n:'Grease',d:'Difficult terrain + Prone. Combos with Fire Bolt.'},
+      {c:'Spell',n:'Sleep',d:'24 HP worth of enemies. No save. Wins early encounters.'},
+      {c:'Spell',n:'Chromatic Orb',d:'3d8 elemental damage. Cold = prone. Fire = ignite surface.'}
+    ]},
+    {tag:'Wizard 2 — Evocation', items:[
+      {c:'Subclass',n:'Evocation',d:'Sculpt Spells — allies auto-save and take no damage from your evocation spells.'},
+      {c:'Feature',n:'Evocation Savant',d:'Learn evocation scrolls at half cost. Buy every evocation scroll you find.'},
+      {c:'Spell',n:'Find Familiar',d:'Summon a scout or helper. Cat for stealth, Raven for blind.'},
+      {c:'Spell',n:'Feather Fall',d:'Immune to fall damage. Essential for Underdark exploration.'}
+    ]},
+    {tag:'Wizard 3 — Level 2 Spells', items:[
+      {c:'Spell',n:'Misty Step',d:'Bonus action teleport. Best positioning tool. Always prepare this.'},
+      {c:'Spell',n:'Scorching Ray',d:'3 rays at 2d6 Fire each. Best single-target burst at this level.'}
+    ]},
+    {tag:'Wizard 4 — Feat', items:[
+      {c:'Cantrip',n:'Blade Ward',d:'Resistance to Bludgeoning/Piercing/Slashing. Survival panic button.'},
+      {c:'Spell',n:'Flaming Sphere',d:'2d6 Fire ram + bonus action redirect. Great decoy + damage.'},
+      {c:'Spell',n:'Mirror Image',d:'3 illusory copies. No concentration. +3 AC per copy. Best defensive spell.'},
+      {c:'Feat',n:'Ability Improvement: INT +2 (→18)',d:'Higher DC and damage. Your primary stat.'}
+    ]},
+    {tag:'Wizard 5 — Level 3 Spells', items:[
+      {c:'Spell',n:'Fireball',d:'8d6 Fire in 6m radius. Your primary AOE. Sculpt Spells protects allies.'},
+      {c:'Spell',n:'Haste',d:'Double actions + speed on a martial ally. Best concentration buff.'}
+    ]},
+    {tag:'Wizard 6 — Class Feature', items:[
+      {c:'Spell',n:'Counterspell',d:'Reaction to shut down enemy casters. Always have a slot ready.'},
+      {c:'Spell',n:'Glyph of Warding',d:'Versatile trap: damage, sleep, or knockback. Place before combat.'},
+      {c:'Feature',n:'Potent Cantrip',d:'Cantrips deal half damage even on a successful save.'}
+    ]},
+    {tag:'Wizard 7 — Level 4 Spells', items:[
+      {c:'Spell',n:'Ice Storm',d:'4d8 Bludgeoning + 2d6 Cold + Ice surface. Excellent AOE control.'},
+      {c:'Spell',n:'Banishment',d:'Remove one enemy from combat entirely. Concentration.'}
+    ]},
+    {tag:'Wizard 8 — Feat', items:[
+      {c:'Spell',n:'Greater Invisibility',d:'Attack with Advantage, get attacked with Disadvantage. Excellent buff.'},
+      {c:'Spell',n:'Blight',d:'8d8 Necrotic single target. Strong vs high-HP enemies.'},
+      {c:'Cantrip',n:'Eldritch Blast',d:'1d10 Force per beam. Scales to 3 beams. Best damage cantrip at this stage.'},
+      {c:'Feat',n:'Spell Sniper',d:'Crit range 19-20 with cantrips. Learn one extra cantrip (Eldritch Blast).'}
+    ]},
+    {tag:'Wizard 9 — Level 5 Spells', items:[
+      {c:'Spell',n:'Cloudkill',d:'5d8 Poison + moves away from you. Area denial + damage.'},
+      {c:'Spell',n:'Conjure Elemental',d:'Summon a elemental ally. Myrmidons have strong abilities.'}
+    ]},
+    {tag:'Wizard 10 — Empowered Evocation', items:[
+      {c:'Feature',n:'Empowered Evocation',d:'Add INT modifier to all evocation damage rolls. Huge DPR boost.'},
+      {c:'Spell',n:'Telekinesis',d:'Move enemies, objects, or allies. Creative control spell.'},
+      {c:'Spell',n:'Cone of Cold',d:'8d8 Cold AOE. Your biggest burst damage spell.'},
+      {c:'Cantrip',n:'True Strike',d:'Advantage on next attack roll. Situational.'}
+    ]},
+    {tag:'Wizard 11 — Level 6 Spells', items:[
+      {c:'Spell',n:'Disintegrate',d:'10d6 + 40 Force. Save or die single target. Highest damage spell.'},
+      {c:'Spell',n:'Globe of Invulnerability',d:'Immune to all spells. Trivialises Raphael and final boss.'}
+    ]},
+    {tag:'Wizard 12 — Capstone Feat', items:[
+      {c:'Feat',n:'Ability Improvement: INT +2 (→22)',d:'Max your spell save DC and damage.'},
+      {c:'Spell',n:'Chain Lightning',d:'10d8 to up to 4 targets. Best evocation AOE at max level.'},
+      {c:'Spell',n:'Create Undead',d:'Raise ghouls from corpses. Permanent undead allies.'}
+    ]}
+  ],
+  laezel: [
+    null,
+    {tag:'Fighter 1 — Foundation', items:[
+      {c:'Subclass',n:'Battle Master',d:'Maneuvers + Superiority Dice. Refresh on Short Rest. Best Fighter subclass.'},
+      {c:'Style',n:'Great Weapon Fighting',d:'Reroll 1-2 on damage dice with two-handed weapons. Significant DPS increase.'},
+      {c:'Feature',n:'Second Wind',d:'Bonus action self-heal. Use proactively when taking damage.'}
+    ]},
+    {tag:'Fighter 2 — Action Surge', items:[
+      {c:'Feature',n:'Action Surge',d:'Take an extra action once per Short Rest. Massive burst potential. Core Fighter identity.'}
+    ]},
+    {tag:'Fighter 3 — Battle Master', items:[
+      {c:'Maneuver',n:'Disarming Attack',d:'1d8 extra damage + force target to drop weapon. Shuts down weapon-based enemies.'},
+      {c:'Maneuver',n:'Trip Attack',d:'1d8 extra damage + knock Prone (Large or smaller). Advantage for all melee attackers.'},
+      {c:'Maneuver',n:'Riposte',d:'When an enemy misses you, spend a die to retaliate with 1d8 extra damage. Free damage.'}
+    ]},
+    {tag:'Fighter 4 — Feat', items:[
+      {c:'Feat',n:'Great Weapon Master',d:'-5 to hit, +10 damage. Bonus action attack on kill or crit. Your core damage feat.'}
+    ]},
+    {tag:'Fighter 5 — Extra Attack', items:[
+      {c:'Feature',n:'Extra Attack',d:'Two attacks per action. Doubles damage output. Combine with Action Surge for 4 attacks.'}
+    ]},
+    {tag:'Fighter 6 — Feat', items:[
+      {c:'Feat',n:'Ability Improvement: STR +2 (→19)',d:'More hit chance, more damage. Essential for offsetting GWM penalty.'}
+    ]},
+    {tag:'Fighter 7 — More Maneuvers', items:[
+      {c:'Maneuver',n:'Precision Attack',d:'Add Superiority Die to attack roll. Use to land crucial GWM hits.'},
+      {c:'Maneuver',n:'Pushing Attack',d:'1d8 extra damage + push 4.5m. Cliff kills and repositioning.'},
+      {c:'Feature',n:'5 Superiority Dice',d:'One additional die per Short Rest. More maneuvers per fight.'}
+    ]},
+    {tag:'Fighter 8 — Feat', items:[
+      {c:'Feat',n:'Alert',d:'+5 Initiative. Go first, delete a threat before enemies act. Surprise immunity.'}
+    ]},
+    {tag:'Fighter 9 — Class Feature', items:[
+      {c:'Feature',n:'Indomitable',d:'Reroll a failed saving throw once per Long Rest. Use on mental saves (Hold Person etc).'}
+    ]},
+    {tag:'Fighter 10 — Superiority Upgrade', items:[
+      {c:'Maneuver',n:'Sweeping Attack',d:'1d8 extra damage to primary target + half damage to an adjacent enemy.'},
+      {c:'Maneuver',n:'Goading Attack',d:'1d8 extra damage + target has Disadvantage on attacks vs allies. Tanking tool.'},
+      {c:'Feature',n:'Improved Superiority Dice',d:'All Superiority Dice become d10s. Bigger damage and bonuses.'}
+    ]},
+    {tag:'Fighter 11 — Improved Extra Attack', items:[
+      {c:'Feature',n:'Improved Extra Attack',d:'Three attacks per action. Peak martial damage. 9 attacks with Action Surge + Haste.'}
+    ]},
+    {tag:'Fighter 12 — Capstone Feat', items:[
+      {c:'Feat',n:'Ability Improvement: STR +2 (→21+)',d:'Max your Strength for maximum hit chance and damage with GWM.'},
+      {c:'Feature',n:'6 Superiority Dice',d:'Maximum maneuver capacity per Short Rest.'}
+    ]}
+  ],
+  shadowheart: [
+    null,
+    {tag:'Cleric 1 — Foundation', items:[
+      {c:'Subclass',n:'Life Domain',d:'Heavy Armour, stronger healing, Bless and Cure Wounds always prepared.'},
+      {c:'Cantrip',n:'Sacred Flame',d:'1d8 Radiant. Ranged attack that ignores cover.'},
+      {c:'Cantrip',n:'Guidance',d:'+1d4 to any ability check. Use constantly out of combat.'},
+      {c:'Cantrip',n:'Thaumaturgy',d:'Advantage on Intimidation and Performance checks.'},
+      {c:'Spell',n:'Guiding Bolt',d:'4d6 Radiant + grant Advantage on next attack. Best early damage spell.'},
+      {c:'Spell',n:'Healing Word',d:'Bonus action ranged heal. Pick up downed allies from anywhere.'},
+      {c:'Spell',n:'Inflict Wounds',d:'3d10 Necrotic melee range. Big burst when safe.'},
+      {c:'Spell',n:'Bless',d:'+1d4 to attacks and saves for 3 allies. Best concentration buff in the game.'},
+      {c:'Spell',n:'Cure Wounds',d:'1d8 touch heal. Use when allies are next to you.'},
+      {c:'Spell',n:'Shield of Faith',d:'+2 AC to one ally. Bonus action, concentration.'}
+    ]},
+    {tag:'Cleric 2 — Channel Divinity', items:[
+      {c:'Spell',n:'Command',d:'Force one enemy to flee, drop weapon, or grovel. Wisdom save. Amazing control.'},
+      {c:'Feature',n:'Preserve Life',d:'Channel Divinity: AOE heal restoring 3x Cleric Level HP. No spell slot. Your panic button.'},
+      {c:'Feature',n:'Turn Undead',d:'Channel Divinity: route undead. Great for Act 2 Shadow-Cursed Lands.'},
+      {c:'Feature',n:'Disciple of Life',d:'Healing spells restore +2 + spell level extra HP. Passive.'}
+    ]},
+    {tag:'Cleric 3 — Level 2 Spells', items:[
+      {c:'Spell',n:'Spiritual Weapon',d:'Bonus action summon that attacks. No concentration. Excellent sustained damage.'},
+      {c:'Spell',n:'Aid',d:'Heal and increase max HP for up to 3 allies. Cast after every Long Rest.'},
+      {c:'Spell',n:'Lesser Restoration',d:'Cure disease, poison, paralysis, or blindness. Situational but vital.'}
+    ]},
+    {tag:'Cleric 4 — Feat', items:[
+      {c:'Cantrip',n:'Blade Ward',d:'Resistance to Bludgeoning/Piercing/Slashing. Emergency survival.'},
+      {c:'Spell',n:'Warding Bond',d:'+1 AC, +1 saves, damage resistance to one ally (you share damage). Pre-cast before fights.'},
+      {c:'Feat',n:'Ability Improvement: WIS +2',d:'Higher DC and healing. Your primary stat.'}
+    ]},
+    {tag:'Cleric 5 — Level 3 Spells', items:[
+      {c:'Spell',n:'Mass Healing Word',d:'1d4+3 heal to up to 6 creatures. Bonus action AOE pickup. Your best healing spell.'},
+      {c:'Spell',n:'Revivify',d:'Revive a downed companion with 1 HP. Essential.'},
+      {c:'Spell',n:'Beacon of Hope',d:'Max healing dice + advantage on WIS and death saves. Concentration, use before tough fights.'}
+    ]},
+    {tag:'Cleric 6 — Class Feature', items:[
+      {c:'Spell',n:'Glyph of Warding',d:'Inscribe a trap that damages, sleeps, or knocks back. Good AOE option.'},
+      {c:'Feature',n:'Blessed Healer',d:'When you heal another, you regain 2 + spell level HP. Self-sustain.'},
+      {c:'Feature',n:'Channel Divinity (2)',d:'Two Preserve Life charges per Short Rest.'}
+    ]},
+    {tag:'Cleric 7 — Level 4 Spells', items:[
+      {c:'Spell',n:'Death Ward',d:'Auto-stabilise at 1 HP when dropping to 0. Cast before boss fights.'},
+      {c:'Spell',n:'Guardian of Faith',d:'Summon a stationary guardian dealing 20 Radiant. Action, no concentration.'},
+      {c:'Spell',n:'Freedom of Movement',d:'Ignore difficult terrain, restrained, and paralysed. Lasts until Long Rest.'}
+    ]},
+    {tag:'Cleric 8 — Feat', items:[
+      {c:'Spell',n:'Remove Curse',d:'End curses on a creature or object. Situational but essential when needed.'},
+      {c:'Feature',n:'Divine Strike',d:'Once per turn, deal +1d8 Radiant on weapon hits. Nice extra damage.'},
+      {c:'Feat',n:'War Caster',d:'Advantage on concentration saves. Use reaction to cast Shocking Grasp. Essential for Bless uptime.'}
+    ]},
+    {tag:'Cleric 9 — Level 5 Spells', items:[
+      {c:'Spell',n:'Insect Plague',d:'4d4 Piercing in a 6m radius. Concentration AOE that persists. Great area control.'},
+      {c:'Spell',n:'Flame Strike',d:'4d6 Fire + 4d6 Radiant in a 6m cylinder. Your biggest AOE damage spell.'},
+      {c:'Spell',n:'Mass Cure Wounds',d:'3d8 + WIS to up to 6 creatures. Strong action-based AOE heal.'},
+      {c:'Spell',n:'Greater Restoration',d:'End curses, diseases, charm, and other debuffs. Important for Act 3.'}
+    ]},
+    {tag:'Cleric 10 — New Cantrips', items:[
+      {c:'Cantrip',n:'Light',d:'Illuminate a 9m radius. Free cantrip. Give to a non-Darkvision companion.'},
+      {c:'Spell',n:'Planar Binding',d:'Charm a celestial, fey, or elemental for 10 turns. Situational control.'}
+    ]},
+    {tag:'Cleric 11 — Level 6 Spells', items:[
+      {c:'Spell',n:'Heal',d:'70 HP single target. No dice, no save. Best single-target heal in the game.'},
+      {c:'Spell',n:'Planar Ally',d:'Summon a deva, djinni, or elemental ally. Powerful permanent summon.'}
+    ]},
+    {tag:'Cleric 12 — Capstone Feat', items:[
+      {c:'Feat',n:'Ability Improvement: WIS +2',d:'Max your spell save DC and healing output.'},
+      {c:'Spell',n:"Heroes' Feast",d:'Grants immunity to poison and fear, advantage on WIS saves, and +12 HP to all allies. Cast before resting.'}
+    ]}
+  ]
+};
+
+const ACT_TARGETS = {
+  hexblade:{act1:["Haste Helm","Phalar Aluve","Adamantine Scale Mail","Gloves of the Growling Underdog","Disintegrating Night Walkers","Strange Conduit Ring","Caustic Band","Broodmother's Revenge","Adamantine Shield","Bow of Awareness"],act2:["Resonance Stone","Cloak of Protection","Killer's Sweetheart","Strange Conduit Ring"],act3:["Birthright","Armour of Agility","Craterflesh Gloves","Helldusk Boots","Amulet of Greater Health","Killer's Sweetheart","Strange Conduit Ring","Phalar Aluve","Viconia's Walking Fortress","Hellriders"]},
+  gale:{act1:["Circlet of Blasting","The Protecty Sparkswall","Bracers of Defence","Disintegrating Night Walkers","Amulet of Misty Step","Melf's First Staff","Ring of Absolute Force","Sunwalker's Gift","Hunting Shortbow","Adamantine Shield"],act2:["Darkfire Shortbow","Cloak of Protection","Killer's Sweetheart"],act3:["Hood of the Weave","Cloak of the Weave","Robe of the Weave","Quickspell Gloves","Helldusk Boots","Amulet of Greater Health","Killer's Sweetheart","Markoheshkir","Crypt Lord Ring","Viconia's Walking Fortress"]},
+  laezel:{act1:["Grymskull Helm","Sword of Justice","Titanstring Bow","Gloves of the Growling Underdog","Caustic Band","Crusher's Ring","Moondrop Pendant","Disintegrating Night Walkers","Adamantine Splint Mail"],act2:["Fleshmelter Cloak","Cloak of Protection","Killer's Sweetheart","Darkfire Shortbow"],act3:["Helm of Balduran","Helldusk Armour","Gauntlets of Hill Giant Strength","Helldusk Boots","Amulet of Greater Health","Killer's Sweetheart","Ring of Regeneration","Balduran's Giantslayer","Silver Sword of the Astral Plane","Darkfire Shortbow"]},
+  shadowheart:{act1:["Wapira's Crown","Hellrider's Pride","Boots of Aid and Comfort","Amulet of Misty Step","Ring of Absolute Force","The Whispering Promise","Staff of Arcane Blessing","Glowing Shield","Adamantine Splint Mail","Hunting Shortbow"],act2:["Cloak of Protection","Darkfire Shortbow"],act3:["Helm of Balduran","Mantle of the Holy Warrior","Helldusk Armour","The Reviving Hands","Helldusk Boots","Amulet of Greater Health","Crypt Lord Ring","Till Death Do Us Part","Blood of Lathander","Viconia's Walking Fortress","Darkfire Shortbow"]}
+};;
+
+const CHARS = {
+  hexblade:{nm:'Hexblade Warlock',sub:'Deltia — Patch 8 Hexblade',ct:'th',pc:'fh',lv:'6 Hexblade / 6 Vengeance',ro:'Melee Burst DPS (Smite)',sk:{STR:8,DEX:16,CON:14,INT:8,WIS:10,CHA:17},
+    src:'https://deltiasgaming.com/best-baldurs-gate-3-hexblade-warlock-build/',
+    tp:['Turn 1 priority: summon Shadow Blade (bonus action), apply Hexblade\'s Curse, then attack with Booming Blade or Divine Smite. Core burst loop.','Warlock spell slots fuel Divine Smite. Short Rest refreshes both. Burn slots on crit-smites, then rest.','Shadow Blade + Strange Conduit Ring + Resonance Stone doubles psychic damage. Keep concentration active for Strange Conduit.'],
+    tipChapters:[{h:'How to play',items:['Turn 1: bonus action Shadow Blade, action to attack. Apply Hexblade\'s Curse on priority targets for bonus damage and expanded crit range.','Play as a melee burst hybrid. Shadow Blade is your main weapon. Use Eldritch Blast + Repelling Blast when enemies are far or near cliffs.','Paladin spells (Wrathful Smite, Thunderous Smite) and Divine Smite use the same Warlock spell slots. Burn them aggressively then Short Rest.']},{h:'Damage combo',items:['Shadow Blade + Strange Conduit Ring + Resonance Stone doubles all Psychic damage. This is your core damage amplifier.','Divine Smite on crits (expanded by Hexblade\'s Curse). Save a spell slot for Shield reaction.','Vow of Enmity (Channel Oath) gives Advantage on all attacks vs one enemy. Use on bosses before your burst turn.']},{h:'Practical tips',items:['Short Rest after every 1-2 fights. Warlock spell slots refresh on Short Rest — spend them freely on smites.','Beeline for Resonance Stone in Act 2 (Mind Flayer Colony). It literally doubles your Shadow Blade damage.','Use Devil\'s Sight + Darkness for safety. Fight inside your darkness bubble for free Advantage on attacks.']}],
+    it:[
+      {s:'Head',n:'Haste Helm',a:'A1',l:'Blighted Village — Covered Chest near waypoint'},{s:'Head',n:'Birthright',a:'A3',l:'Sorcerous Sundries — Lorroakan (merchant)'},
+      {s:'Cloak',n:'Deathstalker mantle',a:'A1',l:'Dark Urge — automatic reward (optional)'},{s:'Cloak',n:'Cloak of Protection',a:'A2',l:'Last Light Inn — Quartermaster Talli (merchant)'},
+      {s:'Chest',n:'Adamantine Scale Mail',a:'A1',l:'Grymforge — Adamantine Forge (Scale Mail Mould + Mithral Ore)'},{s:'Chest',n:'Armour of Agility',a:'A3',l:'Stormshore Armoury — Entharl Danthelon (merchant)'},
+      {s:'Gloves',n:'Gloves of the Growling Underdog',a:'A1',l:'Goblin Camp / Shattered Sanctum — treasure crates behind Dror Ragzlin'},{s:'Gloves',n:'Craterflesh Gloves',a:'A3',l:'Murder Tribunal — Echo of Abazigal (merchant after becoming Unholy Assassin)'},
+      {s:'Boots',n:'Disintegrating Night Walkers',a:'A1',l:'Grymforge — Nere (boss drop)'},{s:'Boots',n:'Helldusk Boots',a:'A3',l:'Wyrm\'s Rock Fortress — Gortash\'s gilded chest'},
+      {s:'Amulet',n:'Broodmother\'s Revenge',a:'A1',l:'Emerald Grove — loot from Kagha\'s body (druid ritual)'},{s:'Amulet',n:'Amulet of Greater Health',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Ring',n:'Caustic Band',a:'A1',l:'Myconid Colony / Ebonlake Grotto — Derryth Bonecloak (merchant)'},{s:'Ring',n:'Strange Conduit Ring',a:'A1',l:'Waukeen\'s Rest — burning inn (loot)'},{s:'Ring',n:'Killer\'s Sweetheart',a:'A2',l:'Gauntlet of Shar — secret room (loot)'},
+      {s:'Weapon',n:'Phalar Aluve',a:'A1',l:'Underdark — embedded in rock near Selûnite Outpost'},
+      {s:'Ranged',n:'Bow of Awareness',a:'A1',l:'Shattered Sanctum — Roah Moonglow (merchant)'},{s:'Ranged',n:'Hellriders',a:'A3',l:'Rivington — Ferg Drogher (merchant)'},
+      {s:'Shield',n:'Adamantine Shield',a:'A1',l:'Grymforge — Adamantine Forge (Shield Mould + Mithral Ore)'},{s:'Shield',n:'Viconia\'s Walking Fortress',a:'A3',l:'House of Grief — Viconia (boss drop)'},
+      {s:'Misc',n:'Resonance Stone',a:'A2',l:'Mind Flayer Colony — south-west of Necrotic Laboratory / Mind-Archive Interface'}
+    ]},
+  gale:{nm:'Gale Dekarios',sub:'Deltia — Evocation Wizard',ct:'tg',pc:'fg',lv:'12 Evocation Wizard',ro:'AOE Blaster / Control',sk:{STR:8,DEX:16,CON:14,INT:16,WIS:10,CHA:10},
+    src:'https://deltiasgaming.com/baldurs-gate-3-best-gale-companion-build-guide/',
+    tp:['Cast Mage Armour immediately after every Long Rest. With a shield (Human racial), Gale can reach 16+ AC early.','Scribe every evocation scroll you find — Evocation Savant cuts cost in half. Versatility is the Wizard\'s biggest strength.','Fireball + Sculpt Spells = safe AOE. Don\'t hesitate to blast grouped enemies even with allies in the radius.'],
+    tipChapters:[{h:'How to play',items:['Cast Mage Armour immediately after every Long Rest. Human racial lets you use a shield for +2 AC. Early game: 13 + 3 (DEX) + 2 (shield) = 18 AC.','Early game is control first: Sleep, Grease + Fire Bolt, and Chromatic Orb (Cold) stop enemies before Gale has big damage spells.','At level 5, shift into Evocation blasting. Fireball + Sculpt Spells means you deal 8d6 to enemies while allies take zero damage.']},{h:'Spellbook habits',items:['Scribe every evocation scroll you find. Evocation Savant makes it cost only 25 gp per spell level. Gale\'s biggest advantage is having the right spell for every fight.','Keep Shield, Misty Step, and Counterspell prepared at all times. Shield saves you from melee, Misty Step fixes positioning, Counterspell shuts down enemy casters.','Prepare based on the area: Ice Storm for wet enemies, Fireball for grouped mobs, Haste for your martial, Banishment for single threats.']},{h:'Combat tips',items:['Use terrain: Grease + fire creates a hazard; water + cold or lightning doubles damage (Wet condition).','Haste belongs on your strongest martial. Protect concentration with positioning — Gale should never be in melee range.','Don\'t hoard spell slots. Long Rest when Gale is empty. His power comes from spending resources at the right moment, not saving them forever.']}],
+    it:[
+      {s:'Head',n:'Circlet of Blasting',a:'A1',l:'Underdark — Arcane Tower (loot)'},{s:'Head',n:'Hood of the Weave',a:'A3',l:'Ramazith\'s Tower — loot from Lorroakan'},
+      {s:'Cloak',n:'Cloak of the Weave',a:'A3',l:'Sorcerous Sundries — vault (locked chest)'},{s:'Cloak',n:'Cloak of Protection',a:'A2',l:'Last Light Inn — Quartermaster Talli (merchant)'},
+      {s:'Chest',n:'The Protecty Sparkswall',a:'A1',l:'Waukeen\'s Rest — burning inn (loot)'},{s:'Chest',n:'Robe of the Weave',a:'A3',l:'Ramazith\'s Tower — loot from Lorroakan'},
+      {s:'Gloves',n:'Bracers of Defence',a:'A1',l:'Myconid Colony — Derryth Bonecloak (merchant)'},{s:'Gloves',n:'Quickspell Gloves',a:'A3',l:'Sorcerous Sundries — Lorroakan (merchant)'},
+      {s:'Boots',n:'Disintegrating Night Walkers',a:'A1',l:'Grymforge — Nere (boss drop)'},{s:'Boots',n:'Helldusk Boots',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Amulet',n:'Amulet of Misty Step',a:'A1',l:'Goblin Camp — Grat the Trader (merchant)'},{s:'Amulet',n:'Amulet of Greater Health',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Ring',n:'Ring of Absolute Force',a:'A1',l:'Grymforge — Sergeant Thrinn (boss drop)'},{s:'Ring',n:'Sunwalker\'s Gift',a:'A1',l:'Myconid Colony — Blurg (merchant)'},{s:'Ring',n:'Killer\'s Sweetheart',a:'A2',l:'Gauntlet of Shar — secret room (loot)'},{s:'Ring',n:'Crypt Lord Ring',a:'A3',l:'Philgrave\'s Mansion — Mystic Carrion (quest reward)'},
+      {s:'Weapon',n:'Melf\'s First Staff',a:'A1',l:'Arcane Tower — Underdark (basement loot)'},{s:'Weapon',n:'Markoheshkir',a:'A3',l:'Ramazith\'s Tower — loot from Lorroakan'},
+      {s:'Ranged',n:'Hunting Shortbow',a:'A1',l:'Druid Grove — Dammon (merchant)'},{s:'Ranged',n:'Darkfire Shortbow',a:'A2',l:'Last Light Inn — Dammon (merchant)'},
+      {s:'Shield',n:'Adamantine Shield',a:'A1',l:'Grymforge — Adamantine Forge (Shield Mould + Mithral Ore)'},{s:'Shield',n:'Viconia\'s Walking Fortress',a:'A3',l:'House of Grief — Viconia (boss drop)'}
+    ]},
+  laezel:{nm:'Lae\'zel',sub:'Deltia — Battle Master Fighter',ct:'tl',pc:'fl',lv:'12 Battle Master Fighter',ro:'Frontline DPS / Tank',sk:{STR:16,DEX:14,CON:16,INT:8,WIS:10,CHA:10},
+    src:'https://deltiasgaming.com/baldurs-gate-3-best-laezel-companion-build/',
+    tp:['Lae\'zel works best as a pure Battle Master Fighter: frontline DPS using Strength, heavy armour, and a two-handed weapon with GWM.','Action Surge + Extra Attack + GWM bonus attack = 5+ swings per turn. Short Rest to refresh everything.','Precision Attack offsets the GWM -5 penalty. Use it when you need a crucial hit to land.'],
+    tipChapters:[{h:'How to play',items:['Lae\'zel is a pure Battle Master Fighter: frontline DPS and tank using Strength, Constitution, heavy armour, and a two-handed weapon. No multiclass needed.','Open with control maneuvers. Trip Attack creates Advantage for your melee team; Disarming Attack removes enemy weapons; Riposte punishes misses.','Use a Heavy Crossbow or Longbow early when she cannot reach melee. Githyanki racial Jump and Misty Step improve mobility later.']},{h:'Power turns',items:['Great Weapon Master is the key damage feat. Use Precision Attack to offset the -5 hit penalty when accuracy matters.','Action Surge is for priority targets. Combine it with Potion of Speed or Elixir of Bloodlust to delete a boss in one turn.','At level 11, Improved Extra Attack gives 3 attacks per action. With Action Surge and Haste, Lae\'zel makes 9 attacks in one turn.']},{h:'Practical tips',items:['Keep her in heavy armour and upgrade weapons early. Start with 17 STR, take GWM at 4, STR+2 at 6, Alert at 8, STR+2 at 12.','Use Shove, Pommel Strike, or GWM bonus attacks so her bonus action is never wasted.','Short Rest often. Superiority Dice and Action Surge refresh on Short Rest — use maneuvers aggressively instead of saving them.']}],
+    it:[
+      {s:'Head',n:'Grymskull Helm',a:'A1',l:'Grymforge — Adamantine Forge (craft)'},{s:'Head',n:'Helm of Balduran',a:'A3',l:'Ansur\'s vault — Wyrmway (boss reward)'},
+      {s:'Cloak',n:'Fleshmelter Cloak',a:'A2',l:'House of Healing — morgue (loot)'},{s:'Cloak',n:'Cloak of Protection',a:'A2',l:'Last Light Inn — Quartermaster Talli (merchant)'},
+      {s:'Chest',n:'Adamantine Splint Mail',a:'A1',l:'Grymforge — Adamantine Forge (craft)'},{s:'Chest',n:'Helldusk Armour',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Gloves',n:'Gloves of the Growling Underdog',a:'A1',l:'Goblin Camp — chest behind Razglin (loot)'},{s:'Gloves',n:'Gauntlets of Hill Giant Strength',a:'A3',l:'House of Hope — boudoir (loot)'},
+      {s:'Boots',n:'Disintegrating Night Walkers',a:'A1',l:'Grymforge — Nere (boss drop)'},{s:'Boots',n:'Helldusk Boots',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Amulet',n:'Moondrop Pendant',a:'A1',l:'Owlbear Nest — sealed chest (loot)'},{s:'Amulet',n:'Amulet of Greater Health',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Ring',n:'Crusher\'s Ring',a:'A1',l:'Goblin Camp — Crusher (loot)'},{s:'Ring',n:'Caustic Band',a:'A1',l:'Myconid Colony — Derryth Bonecloak (merchant)'},{s:'Ring',n:'Killer\'s Sweetheart',a:'A2',l:'Gauntlet of Shar — secret room (loot)'},{s:'Ring',n:'Ring of Regeneration',a:'A3',l:'Sorcerous Sundries — Rolan (merchant)'},
+      {s:'Weapon',n:'Sword of Justice',a:'A1',l:'Waukeen\'s Rest — Anders (boss drop)'},{s:'Weapon',n:'Silver Sword of the Astral Plane',a:'A3',l:'Lower City Sewers — Kith\'rak Voss (quest reward)'},{s:'Weapon',n:"Balduran's Giantslayer",a:'A3',l:'Wyrmway — Ansur trials (quest reward)'},
+      {s:'Ranged',n:'Titanstring Bow',a:'A1',l:'Zhentarim hideout — Brem (merchant)'},{s:'Ranged',n:'Darkfire Shortbow',a:'A2',l:'Last Light Inn — Dammon (merchant)'}
+    ]},
+  shadowheart:{nm:'Shadowheart',sub:'Deltia — Life Domain Cleric',ct:'ts',pc:'fs',lv:'12 Life Domain Cleric',ro:'Healer / Support Tank',sk:{STR:10,DEX:14,CON:16,INT:8,WIS:16,CHA:10},
+    src:'https://deltiasgaming.com/baldurs-gate-3-best-shadowheart-companion-build-guide/',
+    tp:['Run Shadowheart as a Life Domain Cleric: she is a healer, buffer, and durable support tank. Respec from Trickery at Withers immediately.','Morning routine: cast Aid and Warding Bond after Long Rest. Prepare heals, Bless, and Spiritual Weapon. Keep a slot for Command.','Preserve Life is your panic button — AOE heal using Channel Divinity, no spell slot. Short Rest refreshes it.'],
+    tipChapters:[{h:'How to play',items:['Run Shadowheart as a Life Domain Cleric: healer, buffer, emergency stabilizer, and durable shield user. Respec her immediately at Withers for 100g.','Start hard fights with Bless for +1d4 to attacks and saves. Use Healing Word as a bonus action only when someone is down or at real risk.','With heavy armour, shield, and Shield of Faith, she reaches 18-20 AC early. She can stand on the frontline to heal and protect.']},{h:'Support rotation',items:['Morning routine: cast Aid after Long Rest (lasts until next rest). Pre-cast Warding Bond on your squishiest ally for +1 AC and resistance.','Use Preserve Life when several allies are hurt at once. It heals 3x Cleric Level and refreshes on Short Rest — no spell slot cost.','Spiritual Weapon is reliable bonus-action pressure because it does not require concentration. Summon it on turn 1 alongside your concentration spell.']},{h:'Practical tips',items:['Buy or find Misty Step tools (Amulet of Misty Step). Shadowheart has low initiative and mobility, so Misty Step helps her reach allies or escape pressure.','Stock camp supplies, healing potions, scrolls, and crafting materials from Act 1 vendors.','Her job is buff (Bless/Aid), damage when safe (Guiding Bolt/Glyph), react (Counterspell via scrolls), and heal when health is low. Do not spend every turn healing small chip damage.']}],
+    it:[
+      {s:'Head',n:'Wapira\'s Crown',a:'A1',l:'Emerald Grove — Zevlor (quest reward)'},{s:'Head',n:'Helm of Balduran',a:'A3',l:'Ansur\'s vault — Wyrmway (boss reward)'},
+      {s:'Cloak',n:'Mantle of the Holy Warrior',a:'A3',l:'Stormshore Armoury — Entharl Danthelon (merchant)'},{s:'Cloak',n:'Cloak of Protection',a:'A2',l:'Last Light Inn — Quartermaster Talli (merchant)'},
+      {s:'Chest',n:'Adamantine Splint Mail',a:'A1',l:'Grymforge — Adamantine Forge (craft)'},{s:'Chest',n:'Helldusk Armour',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Gloves',n:'Hellrider\'s Pride',a:'A1',l:'Emerald Grove — Zevlor (quest reward)'},{s:'Gloves',n:'The Reviving Hands',a:'A3',l:'Stormshore Tabernacle — Vicar Humbletoes (merchant)'},
+      {s:'Boots',n:'Boots of Aid and Comfort',a:'A1',l:'Goblin Camp — Grat the Trader (merchant)'},{s:'Boots',n:'Helldusk Boots',a:'A3',l:'Wyrm\'s Rock Fortress — Gortash\'s gilded chest'},
+      {s:'Amulet',n:'Amulet of Misty Step',a:'A1',l:'Goblin Camp — Grat the Trader (merchant)'},{s:'Amulet',n:'Amulet of Greater Health',a:'A3',l:'House of Hope — Raphael\'s boudoir (loot)'},
+      {s:'Ring',n:'Ring of Absolute Force',a:'A1',l:'Emerald Grove — Druid merchant'},{s:'Ring',n:'The Whispering Promise',a:'A1',l:'Emerald Grove — Volo (quest reward)'},{s:'Ring',n:'Crypt Lord Ring',a:'A3',l:'Philgrave\'s Mansion — Mystic Carrion (quest reward)'},{s:'Ring',n:'Till Death Do Us Part',a:'A3',l:'House of Hope — Hope (quest reward)'},
+      {s:'Weapon',n:'Staff of Arcane Blessing',a:'A1',l:'Creche Y\'llek — Lady Esther (merchant)'},{s:'Weapon',n:'Blood of Lathander',a:'A1',l:'Creche Y\'llek — captain\'s quarters (loot)'},
+      {s:'Ranged',n:'Hunting Shortbow',a:'A1',l:'Druid Grove — Dammon (merchant)'},{s:'Ranged',n:'Darkfire Shortbow',a:'A2',l:'Last Light Inn — Dammon (merchant)'},
+      {s:'Shield',n:'Glowing Shield',a:'A1',l:'Emerald Grove — merchant'},{s:'Shield',n:'Viconia\'s Walking Fortress',a:'A3',l:'House of Grief — Viconia (boss drop)'}
+    ]},
+  };
+
+
+const TIPS = [
+  {t:'Steal everything',b:'Talk to vendor with one char, pickpocket with another. Gloves of Thievery from Zhentarim.'},
+  {t:'Long rest often',b:'60+ camp events in Act 1. Rest after every 2-3 fights or miss huge story.'},
+  {t:'Elixirs are consumables',b:'Bloodlust = extra action per kill. Strength Elixir lets martials dump STR.'},
+  {t:'Potions as bonus actions',b:'Toggle to "Throw" and splash a companion\'s feet. Healing Word keeps party up.'},
+  {t:'Shove is free',b:'Pushes enemies off ledges, breaks grapples. Hidden MVP of BG3.'},
+  {t:'Level 4 spike',b:'Polearm Master + Sentinel = zone. Tavern Brawler = double STR. GWM/SS = damage.'},
+  {t:'Short rest classes',b:'Warlocks, Fighters, Monks. 2+ = push 3-4 fights per long rest.'},
+  {t:'Talk to animals',b:'Speak with Animals unlocks entire quests. Dog, owlbear, birds.'},
+  {t:'Darkness + Devil\'s Sight',b:'Free advantage, enemies blinded. Anyone can use via race/item.'},
+  {t:'Vendor refresh on level up',b:'Vendors restock. Dammon, Talli, Crèche have best mid-game.'},
+  {t:'Initiative wins fights',b:'Alert feat or high DEX means your team acts first. Kill enemies before they take a turn. Huge difficulty reducer.'},
+  {t:'Concentration management',b:'Only one concentration spell at a time. Plan which caster holds which buff. War Caster feat or Resilient CON helps maintain.'},
+  {t:'Camp buff rotation',b:'Longstrider, Aid, and Protection from Poison last until next long rest. Cast after waking up — free stats for the day.'},
+  {t:'Surprise rounds',b:'Attack from stealth or dialogue to trigger Surprise. Your whole team acts free before enemies can respond. Game-changing.'},
+  {t:'Action economy is king',b:'Every character should use Action + Bonus Action + Reaction each turn. Builds that leave bonus actions unused are leaving damage on the table.'},
+  {t:'Throw consumables',b:'Potions of Speed, water bottles, and alchemist\'s fire can be thrown. Wet + Cold/Lightning = double damage.'},
+  {t:'High ground matters',b:'Attacking from higher elevation gives +2 to hit. Ranged characters should always seek height advantage.'},
+  {t:'Examine everything',b:'Press T on any enemy to see resistances, immunities, and saving throws. Don\'t waste fire damage on a fire-resistant devil.'},
+  {t:'Multiclass dips',b:'One level of War Cleric gives bonus action attacks. Two levels of Fighter gives Action Surge. One level of Storm Sorc gives flight after casting.'},
+  {t:'Haste is broken',b:'Double actions + double speed. Put it on your martial attacker. Be aware of Lethargic when it ends.'},
+  {t:'Elixir stacking',b:'Elixir of Bloodlust = extra action per kill. Elixir of Cloud Giant Strength = 27 STR. Only one elixir at a time, but they last until long rest.'},
+  {t:'potions',b:'Anyone can use scrolls and potions from their inventory. Give healing potions to every character. Use scrolls instead of memorizing niche spells.'},
+  {t:'Teleport with waypoints',b:'You can fast travel from anywhere — not just waypoints. Use it to escape danger, skip backtracking, or reposition.'},
+  {t:'Non-lethal attacks',b:'Toggle non-lethal to knock out enemies instead of killing. Needed for some quest outcomes and recruitable NPCs.'},
+  {t:'Illithid powers',b:'Use the tadpole powers. They\'re strong and the story consequences are overblown. Fly alone is worth using them.'},
+];
+
+const WALKTHROUGH = [
+  {act:"Act 1",lv:"Lv1-4",sections:[
+    {title:"Nautiloid Crash Region",type:"quests",items:[
+      {q:"Explore the ruins",t:"Search the crash site for loot and the transponder."},
+      {q:"Find the Nightsong",t:"Progress through Shadowheart's quest in Acts 2-3."},
+      {q:"Finish the Masterwork Weapon",t:"Collect materials in Act 1 for Dammon to craft."},
+      {q:"Rescue the Gnome",t:"Free Barcus from the windmill in the Blighted Village."},
+      {q:"Rescue the Trapped Man",t:"Save the man trapped under rubble near the Grove."},
+      {q:"Rescue the Grand Duke",t:"Progress through Wyll's quest in Act 3 at the Iron Throne."},
+      {q:"Find the Missing Shipment",t:"Track the Zhentarim shipment near Waukeen's Rest."},
+      {q:"Hunt the Devil",t:"Follow Karlach's quest to find and confront her."},
+      {q:"Save Mayrina",t:"Defeat Auntie Ethel in the swamp for permanent +1 hair."}
+    ]},
+    {title:"Druids' Grove",type:"quests",items:[
+      {q:"Save the Refugees",t:"Side with the tieflings against the druids."},
+      {q:"Save Arabella",t:"Convince Kagha to release the child during the ritual."},
+      {q:"Save the Goblin Sazza",t:"Free her from the Grove prison for a Goblin Camp ally."},
+      {q:"Investigate the Beach",t:"Check the beach near the Grove for a hidden chest."},
+      {q:"Steal the Sacred Idol",t:"Pickpocket the Idol for Mol's quest — sneak past the druids."},
+      {q:"Save the First Druid",t:"Rescue Halsin from the Goblin Camp prison."},
+      {q:"Defeat the Goblins",t:"Clear all three leaders: Priestess Gut, Minthara, Ragzlin."},
+      {q:"Kill Kagha",t:"Expose her Shadow Druid connection or fight her directly."},
+      {q:"Investigate Kagha",t:"Find the note in the locked chest behind the Grove."},
+      {q:"Rescue Volo",t:"Free him from the Goblin Camp — he returns to your camp."},
+      {q:"Raid the Emerald Grove",t:"Side with Minthara — locks out tiefling quests."}
+    ]},
+    {title:"Blighted Village and Goblin Camp",type:"quests",items:[
+      {q:"Clear Blighted Village",t:"Kill the ogres for the Warped Headband, explore the cellar."},
+      {q:"Defeat goblin leaders",t:"Kill Priestess Gut, Minthara, and Ragzlin — save Halsin."},
+      {q:"Get the Haste Helm",t:"Loot the covered chest near the village waypoint."},
+      {q:"Crusher's Ring",t:"Pickpocket or kill Crusher in the Goblin Camp for +3m speed."},
+      {q:"Ring of Arcane Synergy",t:"Buy from Derryth in the Myconid Colony."}
+    ]},
+    {title:"Risen Road and Waukeen's Rest",type:"quests",items:[
+      {q:"Strange Conduit Ring",t:"Loot the Zhentarim hideout — use the password from Rugan."},
+      {q:"Titanstring Bow",t:"Buy from Brem in the Zhentarim hideout after gaining access."},
+      {q:"The Protecty Sparkswall",t:"Loot the burning inn at Waukeen's Rest."},
+      {q:"Sword of Justice",t:"Kill Anders at the tollhouse for a +1 Greatsword with Bless."},
+      {q:"Save Barcus Wroot",t:"Free him from the windmill — he reappears in Acts 2 and 3."}
+    ]},
+    {title:"Underdark",type:"quests",items:[
+      {q:"Defeat the Duergar Intruders",t:"Kill the Duergar at the beach before they attack Myconids."},
+      {q:"Free True Soul Nere",t:"Find smokepowder to blast the rubble, then kill the Duergar.",sub:["Find Explosives"]},
+      {q:"Deliver Nere's Head",t:"Take it to the Myconid Sovereign for a reward."},
+      {q:"Avenge Glut's Circle",t:"Side with Glut against the Duergar leader — or kill Glut."},
+      {q:"Find the Missing Boots",t:"Loot the Duergar camp for the boots quest item."},
+      {q:"Save the Grymforge Gnomes",t:"Free the gnomes from the Duergar slave camp."},
+      {q:"Find the Mushroom Picker",t:"Find the lost myconid near the Arcane Tower."},
+      {q:"The Adamantine Forge",t:"Craft armour or shield with Mithral Ore using the mould.",sub:["Get Past the Rubble"]},
+      {q:"Cure the Poisoned Gnome",t:"Use a spell or antidote on the dying gnome near the boat."},
+      {q:"Help the Spirit of the Amulet",t:"Speak to the ghost in the Arcane Tower."}
+    ]},
+    {title:"Mountain Pass and Creche",type:"quests",items:[
+      {q:"Creche Y'llek",t:"Respec before entering — Gloves of Dexterity and Diadem for sale."},
+      {q:"Blood of Lathander",t:"Solve the Inquisitor Chamber — use the Crest to unlock the vault."},
+      {q:"Steal a Githyanki Egg",t:"Take the egg from the creche nursery for Lady Esther."},
+      {q:"Mountain Pass point of no return",t:"Finish all Act 1 quests before crossing."}
+    ]},
+    {title:"Side Quests",type:"side",items:[
+      {q:"Visit Auntie Ethel",t:"Get permanent +1 ability score from her hair."},
+      {q:"Kill the Spider Matriarch",t:"Use Mage Hand to drop web sacs under her for easy damage."},
+      {q:"Free Oskar",t:"Loot the Zhentarim hideout painting and bring it to him."},
+      {q:"Get the Idol of Silvanus",t:"Steal it for Mol's quest — powerful Act 3 reward."},
+      {q:"Discover the Ancient Forge",t:"Find the secret passage in the Blighted Village well."},
+      {q:"Find the Missing Shipment",t:"Track the Zhentarim caravan from Waukeen's Rest."}
+    ]},
+    {title:"Companion Quests",type:"companion",items:[
+      {q:"Personal",t:"Your tadpole powers — Embrace Your Potential, Artefact secrets.",sub:["Embrace Your Potential","Discover the Artefact's Secrets","Help Kith'rak Voss","Deal with the Devil","Fulfill the Deal","Escape the Deal","Discover the History of Prince Orpheus","Free Orpheus"]},
+      {q:"Astarion - The Pale Elf",t:"Find the vampire hunter in the swamp, confront Cazador in Act 3."},
+      {q:"Gale - The Wizard of Waterdeep",t:"Feed him magic items, resolve Elminster's quest."},
+      {q:"Karlach - Our Fiery Friend",t:"Find infernal iron for Dammon to cool her engine.",sub:["The Hellion's Heart"]},
+      {q:"Lae'zel - The Githyanki Warrior",t:"Follow the creche trail, confront Vlaakith's chosen in Act 3."},
+      {q:"Shadowheart - Daughter of Darkness",t:"Complete the Gauntlet of Shar, choose Nightsong's fate.",sub:["The Chosen of Shar"]},
+      {q:"Wyll",t:"Break or keep his pact — resolve Mizora's contract in Act 3."}
+    ]}
+  ]},
+  {act:"Act 2 - Shadow-Cursed Lands",lv:"Lv6-9",sections:[
+    {title:"Last Light Inn",type:"quests",items:[
+      {q:"Recruit Jaheira",t:"Speak to her at the inn, save Isobel from Marcus."},
+      {q:"Quartermaster Talli",t:"Buy Cloak of Protection and Darkfire Shortbow from her."},
+      {q:"Alfira's Potent Robe",t:"Best chest for CHA casters — grants CHA to cantrip damage."},
+      {q:"Dammon's infernal crafts",t:"Bring him infernal iron for Karlach and armor."}
+    ]},
+    {title:"Moonrise Towers",type:"quests",items:[
+      {q:"Risky Ring from Araj",t:"Advantage on all attacks with no save penalty — essential dps ring."},
+      {q:"Gloves of Battlemage Power",t:"Arcane Acuity when inflicting a condition."},
+      {q:"Z'rell dialogue",t:"Talk to her for quest flags before the fight."},
+      {q:"Buy before fighting",t:"Vendors disappear after Moonrise turns hostile."}
+    ]},
+    {title:"Gauntlet of Shar",type:"quests",items:[
+      {q:"Orthon contract",t:"Kill or persuade Yurgir to break his Shar contract."},
+      {q:"Nightsong choice",t:"Free or kill her — determines Act 3 and Shadowheart's fate."},
+      {q:"Callous Glow Ring",t:"Loot from a locked chest in the Gauntlet."},
+      {q:"Periapt of Wound Closure",t:"Loot from the House of Healing operating room."},
+      {q:"Killer's Sweetheart",t:"Open the secret Shar room in the Gauntlet."}
+    ]},
+    {title:"Shadowfell and Finale",type:"quests",items:[
+      {q:"Shadowfell descent",t:"Point of no return for Act 2 quests — finish everything first."},
+      {q:"Ketheric Thorm",t:"3-phase boss — use Daylight to suppress Myrkul's healing."},
+      {q:"Resonance Stone",t:"Doubles Psychic damage — core for Shadow Blade builds."}
+    ]},
+    {title:"Side Quests",type:"side",items:[
+      {q:"Rescue Wulbren",t:"Free him from Moonrise prison — he helps in Act 3."},
+      {q:"Rescue the Tieflings",t:"Free them from Moonrise prison before the Shadowfell."},
+      {q:"Kill Raphael's Old Enemy",t:"Kill Yurgir in the Gauntlet for Raphael's contract."},
+      {q:"Lift the Shadow Curse",t:"Complete Halsin's quest — find Thaniel in the Shadowlands."},
+      {q:"Find Zevlor",t:"Free him from the Mind Flayer pod in the Colony."},
+      {q:"Find Arabella's Parents",t:"Find them in the Shadow-Cursed Lands for a permanent buff."},
+      {q:"Selunite Resistance",t:"Find the Selunite hideout in the Mason's Guild."},
+      {q:"Punish the Wicked",t:"Complete the trial in the House of Healing."},
+      {q:"Wake Up Art Cullagh",t:"Use the special lute from the Mason's Guild to wake him."},
+      {q:"Find Mol",t:"Search the Mason's Guild for her after she disappears."},
+      {q:"Hide and Seek",t:"Play with Oliver — he's Thaniel's other half."},
+      {q:"Capture Isobel",t:"Kidnap her for Marcus — locks out Last Light allies."},
+      {q:"Decide Minthara's Fate",t:"Rescue or kill her at Moonrise after the Goblin Camp."},
+      {q:"House of Healing morgue",t:"Don't skip it — contains powerful necrotic gear."}
+    ]},
+    {title:"Companion Quests",type:"companion",items:[
+      {q:"Jaheira - The High Harper",t:"Keep her alive through Moonrise — recruit her for Act 3."}
+    ]}
+  ]},
+  {act:"Act 3 - Baldur's Gate",lv:"Lv9-12",sections:[
+    {title:"Rivington",type:"quests",items:[
+      {q:"Circus of the Last Days",t:"Get Nyrulna from the djinn — best thrown weapon."},
+      {q:"Facemaker's boutique",t:"Free the tailor from the Zhentarim for special gear."},
+      {q:"Hellriders hand crossbow",t:"Buy from Ferg Drogher for +1 Initiative and Attack."}
+    ]},
+    {title:"Sorcerous Sundries",type:"quests",items:[
+      {q:"Birthright circlet",t:"CHA +2 (max 22) — best helmet for CHA casters."},
+      {q:"Staff of Spellpower",t:"+1 DC/Attack plus Freecast from the vault."},
+      {q:"Weave gear",t:"Hood, Robe, and Cloak of the Weave for +2 Spell DC each."},
+      {q:"Lorroakan",t:"Complete Gale's quest — choose wisely between them."}
+    ]},
+    {title:"House of Hope",type:"quests",items:[
+      {q:"Helldusk set",t:"Armour, Boots, Gloves — Fire immunity, Fly, +1d6 Fire."},
+      {q:"Amulet of Greater Health",t:"CON 23, CON save advantage, +5 HP/turn."},
+      {q:"Gauntlets of Hill Giant Strength",t:"STR 23 — frees all STR ASIs for other stats."},
+      {q:"Free Hope",t:"Free her for a permanent buff and ally in the final fight."},
+      {q:"Till Death Do Us Part",t:"Ring from Hope — Beacon of Hope once per Long Rest."}
+    ]},
+    {title:"Cazador's Palace",type:"quests",items:[
+      {q:"Crimson Mischief",t:"Legendary Shortsword — +7 damage to wounded targets."},
+      {q:"Rhapsody",t:"Legendary Dagger — +1 DMG/DC per kill, max 3."},
+      {q:"The Reviving Hands",t:"Legendary Gloves — free Revivify, +1d6 on heal."}
+    ]},
+    {title:"Ansur and Wyrmway",type:"quests",items:[
+      {q:"Helm of Balduran",t:"+1 AC, crit immune, stun immune, +2 HP/turn."},
+      {q:"Sword of Balduran",t:"Legendary Longsword — +1d4+2 damage, heals 2 HP on hit."},
+      {q:"Duellist's Prerogative",t:"Legendary Rapier — Elegant Duelist, Withering Cut."}
+    ]},
+    {title:"Iron Throne and Finale",type:"quests",items:[
+      {q:"Save Gondians",t:"Timed rescue — free them before the prison explodes."},
+      {q:"Gontr Mael +3 Longbow",t:"Celestial Haste + Guiding Light — best bow."},
+      {q:"Stormshore Armoury",t:"Buy Armour of Agility and Armour of Persistence here."},
+      {q:"House of Grief",t:"Defeat Viconia for Viconia's Walking Fortress shield."},
+      {q:"Final battle",t:"Save Divine Intervention for the Netherbrain fight."}
+    ]},
+    {title:"Side Quests",type:"side",items:[
+      {q:"Free the Artist",t:"Complete Oskar's quest from Act 1 in Rivington."},
+      {q:"Help the Cursed Monk",t:"Lift the curse on the monk at the Open Hand Temple."},
+      {q:"Wyrm's Rock Fortress",t:"Find a way in through the sewers or the coronation."},
+      {q:"Open Hand Temple Murders",t:"Investigate the murders for Fist Marcus replacement."},
+      {q:"Avenge the Ironhands",t:"Find the Ironhand gnomes and settle their vendetta."},
+      {q:"Save the Gondians",t:"Free them from the Iron Throne and the Foundry."},
+      {q:"Find Dribbles the Clown",t:"Collect body parts scattered across the Lower City."},
+      {q:"Suspicious Toys",t:"Investigate the exploding toys in the city."},
+      {q:"Find the Missing Letters",t:"Deliver letters across the city for a reward."},
+      {q:"Feed the Mind Flayer",t:"Find a mind flayer in the sewers and decide its fate."},
+      {q:"Find the Stern Librarian Ffion",t:"Track down the librarian for a hidden quest."},
+      {q:"Help the Hag Survivors",t:"Save survivors from the hag's lair in the city."},
+      {q:"Avenge the Hag Survivors",t:"Kill the hag for good after she flees."},
+      {q:"Save Vanra",t:"Rescue the girl from the hag's basement."},
+      {q:"Investigate the House of Grief",t:"Shadowheart's past — confront Viconia."},
+      {q:"The Emperor's Old Hideout",t:"Find clues about the Emperor's past in the city."},
+      {q:"Aid the Underduke",t:"Support Nine-Fingers or the Stone Lord in the guild war."},
+      {q:"Avenge the Drowned",t:"Find the source of the undead in the water."},
+      {q:"Retrieve Omeluum",t:"Save the mind flayer from the Iron Throne."},
+      {q:"Stop the Presses",t:"Prevent the newspaper from printing bad press on you."},
+      {q:"Free Counsellor Florrick",t:"Break her out of Wyrm's Rock prison."},
+      {q:"Find Mystic Carrion's Servant",t:"Find the necromancer's servant around the city."},
+      {q:"End Mystic Carrion",t:"Destroy all his phylacteries before finishing him off."},
+      {q:"Acquire the Gauntlets",t:"Get the special gauntlets for Helsik's ritual."},
+      {q:"Save Hope",t:"Free Hope from the House of Hope prison."},
+      {q:"Investigate Cazador's Palace",t:"Explore the palace for Astarion's ritual."}
+    ]}
+  ]}
+];
+
+const STAT_ASI = {hexblade:{4:'CHA'},gale:{4:'INT',12:'INT'},laezel:{6:'STR',12:'STR'},shadowheart:{4:'WIS',12:'WIS'}};
+function getStats(c,l){const b=CHARS[c].sk,a=STAT_ASI[c]||{},s={...b};for(let i=2;i<=l;i++)if(a[i])s[a[i]]+=2;return s}
+
+// ─── STATE ──────────────────────────────────────────────────────────
+let st = JSON.parse(localStorage.getItem('bg3s')||'null')||(()=>{const s={};for(const k of Object.keys(CHARS))s[k]={it:CHARS[k].it.map(()=>0),l:1};return s})();
+if(!st.wt)st.wt={};
+if(!st.wo)st.wo={};
+let currentSub = '';
+function sv(){localStorage.setItem('bg3s',JSON.stringify(st))}
+
+function setLv(k,l){st[k].l=l;sv();render(k);toast(`${CHARS[k].nm} → Level ${l}`)}
+function chgLv(k,d){const n=Math.max(1,Math.min(12,(st[k].l||1)+d));setLv(k,n)}
+function cyc(k,i){try{st[k].it[i]=((st[k].it[i]||0)+1)%4;sv();render(k)}catch(e){console.warn('cyc error',e)}}
+function rst(k){if(!confirm(`Reset ${CHARS[k].nm}?`))return;st[k]={it:CHARS[k].it.map(()=>0),l:1};sv();render(k);toast('Reset')}
+
+// ─── RENDER ─────────────────────────────────────────────────────────
+function render(k){
+  const c=CHARS[k],s=st[k]||{it:c.it.map(()=>0),l:1},cl=s.l;
+  if(s.it.length!==c.it.length){s.it=c.it.map((_,i)=>(s.it[i]||0));sv()}
+  const si=s.it;
+  const tt=c.it.length,fd=si.filter(x=>x>0).length,pc=tt?Math.round(fd/tt*100):0;
+  const sts=getStats(k,cl);
+
+  // Tabs + submenu
+  if(!document.getElementById('tabs').innerHTML){
+    document.getElementById('tabs').innerHTML=
+      Object.keys(CHARS).map(key=>
+        `<button class="tab-btn${key===k?' active':''}" onclick="switchTab('${key}')">${CHARS[key].nm.split(' ')[0]}</button>`
+      ).join('')+
+      `<button class="tab-btn${currentSub==='walkthrough'?' active':''}" onclick="switchTab('walkthrough')">Walkthrough</button>`+
+      `<button class="tab-btn${currentSub==='tips'?' active':''}" onclick="switchTab('tips')">Tips</button>`;
+    document.getElementById('submenu').innerHTML='';
+  }
+
+
+  // Act targets
+  const tgt=ACT_TARGETS[k]||{};
+  let ah='<div class="act-grid">';
+  for(const a of['act1','act2','act3']){
+    const its=tgt[a]||[];
+    const actName=a==='act1'?'Act 1':a==='act2'?'Act 2':'Act 3';
+    const sl=['○','✓','★','✕'];
+    ah+=`<div class="act-card"><h4>${actName}</h4><ul>${its.map(i=>{const idx=c.it.findIndex(it=>it.n===i);const s=idx>=0?si[idx]:0;const dim=s>0;const loc=idx>=0&&s===0?c.it[idx].l:'';return `<li${dim?' class="dim"':''}${idx>=0?` onclick="cyc('${k}',${idx})"`:''}><span class="ats">${idx>=0?sl[s]:''}</span> ${i}${loc?`<br><span class="aloc">${actName} · ${loc}</span>`:''}</li>`;}).join('')}</ul></div>`;
+  }
+  ah+='</div>';
+
+  // Items
+  const ITEM_STATUS = [
+    { icon:'\u25CB', label:'Missing', className:'missing' },
+    { icon:'\u2713', label:'Collected', className:'collected' },
+    { icon:'\u2605', label:'Equipped', className:'equipped' },
+    { icon:'\u2715', label:'Skipped', className:'skipped' }
+  ];
+  const gr={},so=['Head','Cloak','Chest','Gloves','Boots','Amulet','Ring','Weapon','Ranged','Shield','Misc'];
+  for(let i=0;i<c.it.length;i++){const it=c.it[i];if(!gr[it.s])gr[it.s]=[];gr[it.s].push({...it,idx:i,st:si[i]})}
+  const sl=['','+','*','×'];
+
+  let ih='';
+  for(const slo of so){
+    if(!gr[slo])continue;
+    const is=gr[slo],fs=is.filter(x=>x.st>0).length;
+    ih+=`<div class="it-sec-title">${slo} ${fs}/${is.length}</div><div class="it-grid">`;
+    for(const it of is){
+      const w=ITEM_DATA[it.n]||{},img=w.i?`<img src="${w.i}" alt="">`:'?',en=w.e||'';
+      // Build stat line
+      let stl=[];
+      if(w.d&&w.dt)stl.push(`${w.d} ${w.dt}`);
+      if(w.a)stl.push(`AC ${w.a}`);
+      if(w.p)stl.push(w.p.substring(0,40));
+      const stt=stl.join(' · ');
+      // Build description from ITEM_EFFECTS first, then fall back
+      let desc = ITEM_EFFECTS[it.n] || '';
+      if(!desc && w.p && w.p.length > 3) desc = w.p;
+      else if(w.t) {
+        let t = w.t;
+        // Strip leading "X is a [rarity] [type]" prefix
+        t = t.replace(/^(The )?[\w\s]+ is (a|an) (very rare|rare|legendary|uncommon|common) (\w+\s)?(\w+ )?/i, '');
+        t = t.replace(/^(The )?[\w\s]+ are (a|an) (very rare|rare|legendary|uncommon|common) (\w+\s)?(\w+ )?/i, '');
+        t = t.replace(/^(The )?[\w\s]+ grants?/i, 'Grants');
+        desc = t.charAt(0).toUpperCase() + t.slice(1);
+        if(desc.length > 80) desc = desc.substring(0,77)+'...';
+      }
+      const status = ITEM_STATUS[it.st] || ITEM_STATUS[0];
+      ih+=`<div class="it-c status-${status.className}" onclick="cyc('${k}',${it.idx})">
+        <div class="th">${img}</div>
+        <div class="bd">
+          <div class="nm">${it.n}${en?` <span class="ench">${en}</span>`:''}</div>
+          ${desc?`<div class="desc">${desc}</div>`:stt?`<div class="dstat">${stt}</div>`:''}
+          ${it.st===0||it.st===3?`<div class="loc"><span class="act act-${it.a.toLowerCase()}">${it.a}</span> ${it.l}</div>`:''}
+          ${w.ty&&w.r?`<div class="tr r-${w.r.replace(/\s+/g,'')}">${w.ty} · ${w.r.charAt(0).toUpperCase()+w.r.slice(1)}</div>`:''}
+        </div>
+        <button class="item-toggle item-toggle-${status.className}" type="button"
+          aria-label="${status.label}: ${it.n}. Click to change status."
+          title="${status.label}"
+          onclick="event.stopPropagation();cyc('${k}',${it.idx})">
+          <span class="item-toggle-icon">${status.icon}</span>
+          <span class="item-toggle-label">${status.label}</span>
+        </button>
+      </div>`;
+    }
+    ih+='</div>';
+  }
+
+  // Stats row with D&D modifiers
+  const mod = v => Math.floor((v - 10) / 2);
+  const modStr = v => { const m = mod(v); return m > 0 ? `+${m}` : m < 0 ? `${m}` : ''; };
+  const sr=Object.entries(sts).map(([s,v])=>{
+    const bv=CHARS[k].sk[s],df=v-bv,m=mod(v);
+    const mCls = m < 0 ? 'neg' : '';
+    const isCha = s === 'CHA';
+    return `<div class="st${isCha?' cha':''}"><div class="lab">${s}</div><div class="val">${v}</div><div class="mod ${mCls}">${modStr(v)}</div></div>`;
+  }).join('');
+
+  // Act-by-act item progress
+  let actProgHTML='';
+  try{
+  const tgt=ACT_TARGETS[k]||{};
+  let totFound=0,totTotal=0;
+  for(const a of['act1','act2','act3']){
+    const items=tgt[a]||[];
+    const total=items.length;
+    const found=items.filter(function(n){const idx=c.it.findIndex(function(it){return it.n===n});return idx>=0&&si[idx]>0;}).length;
+    totFound+=found;totTotal+=total;
+    if(total>0){
+      const pct=Math.round(found/total*100);
+      const label=a==='act1'?'A1':a==='act2'?'A2':'A3';
+      actProgHTML+='<div class="ap"><span class="ap-lbl">'+label+'</span><div class="ap-bar"><div class="ap-fill" style="width:'+pct+'%"></div></div><span class="ap-num">'+found+'/'+total+'</span></div>';
+    }
+  }
+  if(actProgHTML){
+    const totPct=totTotal>0?Math.round(totFound/totTotal*100):0;
+    actProgHTML='<div class="gp-header">Gear Progress <span class="gp-total">'+totFound+'/'+totTotal+'</span></div>'+actProgHTML;
+    actProgHTML='<div class="ap-row">'+actProgHTML+'</div>';
+  }
+  }catch(e){}
+
+  // Current feature from level detail — guide-style rendering
+  const pg=(PROG[k]||[])[cl];
+  // Auto-assign category pills for items without explicit c field
+  const autoCat=(tag,item)=>{
+    if(item.c)return item.c;
+    if(!tag)return null;
+    const t=tag.toLowerCase();
+    if(t.includes('spell'))return 'Spell';
+    if(t.includes('feature')||t.includes('class '))return 'Feature';
+    if(t.includes('maneuver'))return 'Maneuver';
+    if(t.includes('asi')||t.includes('ability score'))return 'ASI';
+    if(t.includes('invocation'))return 'Invocation';
+    if(t.includes('pact')||t.includes('boon'))return 'Pact';
+    if(t.includes('power spike')||t.startsWith('*'))return 'Spike';
+    if(t.includes('capstone')||t.includes('peak'))return 'Peak';
+    if(t.includes('domain'))return 'Domain';
+    return null;
+  };
+  let featHTML = '';
+  if(pg && pg.items){
+    let rows = [`<div class="lvl-hdr"><span class="lvl-mobile">Level ${cl}</span><span class="lvl-desktop">This Level</span></div>`];
+    if(pg.tag) rows.push(`<div class="lvl-tag">${pg.tag}</div>`);
+    rows.push('<div class="lvl-items">');
+    for(const it of pg.items){
+      const cat=autoCat(pg.tag,it);
+      let l='<div class="lvl-it">';
+      if(cat) l+=`<span class="lvl-cat">${cat}</span> `;
+      l+=`<span class="lvl-n">${it.n}</span>`;
+      if(it.d) l+=`<div class="lvl-d">${it.d}</div>`;
+      l+='</div>';
+      rows.push(l);
+    }
+    rows.push('</div>');
+    featHTML = `<div class="feat">${rows.join('')}</div>`;
+  }
+
+  document.getElementById('main-content').innerHTML=`
+    <div class="combined">
+      <div class="bd">
+        <div class="nm">${c.nm}</div>
+        <div class="info">${c.lv} ${c.ro}</div>
+        <button class="rst" onclick="rst('${k}')">reset</button>
+        <div class="stats-area">
+          <div class="sts">${sr}</div>
+          <div class="ac">
+            <button class="lvlbtn" onclick="chgLv('${k}',-1)">−</button>
+            <span class="lvld">${cl}</span>
+            <button class="lvlbtn" onclick="chgLv('${k}',1)">+</button>
+          </div>
+        </div>
+        ${actProgHTML}
+        ${featHTML}
+      </div>
+    </div>
+    <div class="section"><h3>Priority Items</h3>${ah}</div>
+    <div class="section" style="padding:0.4rem 0.6rem;">
+      <div class="legend">
+        <span class="legend-toggle legend-missing">○ Missing</span>
+        <span class="legend-toggle legend-collected">✓ Collected</span>
+        <span class="legend-toggle legend-equipped">★ Equipped</span>
+        <span class="legend-toggle legend-skipped">✕ Skipped</span>
+      </div>
+      ${ih}
+    </div>
+    <div class="tips-box"><h3>${c.nm} Tips</h3>${c.src?`<a class="tip-source" href="${c.src}" target="_blank" rel="noopener">Deltia source guide</a>`:''}${c.tipChapters?`<div class="char-tip-grid">${c.tipChapters.map(ch=>`<div class="char-tip-card"><h4>${ch.h}</h4><ul>${ch.items.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('')}</div>`:`<ul>${c.tp.map(t=>`<li>${t}</li>`).join('')}</ul>`}</div>`;
+}
+
+function switchTab(t){
+  // Clear active states
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  currentSub = '';
+  if(t==='walkthrough'||t==='tips'){
+    currentSub = t;
+    // Set active on the matching tab by text
+    document.querySelectorAll('.tab-btn').forEach(b=>{if(b.textContent.trim()===t.charAt(0).toUpperCase()+t.slice(1))b.classList.add('active')});
+    if(t==='walkthrough'){renderWt();return}
+    renderTp();return
+  }
+  render(t);
+  // Set active on character tab by text
+  const label=CHARS[t]?CHARS[t].nm.split(' ')[0]:'';
+  if(label)document.querySelectorAll('.tab-btn').forEach(b=>{if(b.textContent.trim()===label)b.classList.add('active')});
+}
+
+function toggleWO(ai){st.wo[ai]=!st.wo[ai];sv();renderWt()}
+function toggleWT(k){st.wt[k]=!st.wt[k];sv();renderWt()}
+
+function renderWt(){
+  const wt=st.wt||{},wo=st.wo||{};
+  const h=WALKTHROUGH.map((a,ai)=>{
+    const secs=a.sections.map((sec,si)=>{
+      const items=sec.items.map((item,ii)=>{
+        const key=ai+'-'+si+'-'+ii;
+        const dim=wt[key]?' dim':'';
+        const tip=item.t?`<span class="qt">${item.t}</span>`:'';
+        if(item.sub){
+          const sub=item.sub.map((s,si2)=>{
+            const sk=key+'-s'+si2;
+            const sd=wt[sk]?' dim':'';
+            return `<li class="wt-item${sd}" onclick="event.stopPropagation();toggleWT('${sk}')">${s}</li>`;
+          }).join('');
+          return `<li class="wt-item${dim}" onclick="event.stopPropagation();toggleWT('${key}')"><span class="qn">${item.q}</span>${tip}<ul class="wt-sub">${sub}</ul></li>`;
+        }
+        return `<li class="wt-item${dim}" onclick="event.stopPropagation();toggleWT('${key}')"><span class="qn">${item.q}</span>${tip}</li>`;
+      }).join('');
+      return `<div class="wt-section"><h4>${sec.title}</h4><ul class="wt-${sec.type}">${items}</ul></div>`;
+    }).join('');
+    return `<div class="accordion"><button class="acc-btn${wo[ai]?' o':''}" onclick="toggleWO(${ai})"><span><strong>${a.act}</strong><span class="wt-lv-pill">${a.lv}</span></span><span class="ar${wo[ai]?' o':''}">&gt;</span></button><div class="acc-p${wo[ai]?' o':''}"><div class="wt-meta">Click quests to mark complete. Tips show below each quest name.</div>${secs}</div></div>`;
+  }).join('');
+  document.getElementById('main-content').innerHTML='<div class="build-header"><h2>Walkthrough</h2></div>'+h;
+}
+
+function renderTp(){
+  document.getElementById('main-content').innerHTML=`<div class="build-header"><h2>Tips</h2></div>
+    <div class="global-tips">${TIPS.map(t=>`<div class="tip-c"><h4>${t.t}</h4><p>${t.b}</p></div>`).join('')}</div>
+    <div class="tips-box"><h3>Respec</h3><ul>
+      <li><strong>Withers</strong> — Dank Crypt, 100g</li>
+      <li><strong>Shadowheart</strong> Trickery → <strong>Life</strong></li>
+      <li><strong>Wyll</strong> — pure Lock or Lock 7 / Pal 5</li>
+      <li><strong>Lae\'zel</strong> stays Battle Master</li>
+      <li><strong>Astarion</strong> — Gloom 5 / Thief 3 / Fighter 4</li>
+      <li><strong>Gale</strong> — pure Evocation</li>
+      <li><strong>Karlach</strong> — Beserker 5 / Thief 3 / Fighter 4 throw</li>
+    </ul></div>`;
+}
+
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('s');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('s'),1800)}
+
+// ─── THEME ──────────────────────────────────────────────────────────
+function applyTheme(t){
+  if(!t)return;
+  document.body.setAttribute('data-theme',t);
+  try{localStorage.setItem('bg3s_theme',t)}catch(e){}
+}
+(function(){
+  var sel=document.getElementById('theme-select');
+  var t=(function(){try{return localStorage.getItem('bg3s_theme')}catch(e){return null}})()||'graphite-emerald';
+  document.body.setAttribute('data-theme',t);
+  if(sel){sel.value=t;}
+  requestAnimationFrame(function(){requestAnimationFrame(function(){
+    document.body.classList.remove('no-transition');
+  })});
+  if(sel){sel.addEventListener('change',function(){applyTheme(this.value)});}
+})();
+
+// ─── INIT ───────────────────────────────────────────────────────────
+const savedTab = localStorage.getItem('bg3s_tab') || Object.keys(CHARS)[0];
+const _origSwitch = switchTab;
+switchTab = function(t){
+  if(t!=='walkthrough'&&t!=='tips')localStorage.setItem('bg3s_tab',t);
+  _origSwitch(t);
+};
+switchTab(savedTab);
+
+</script>
+</body>
+</html>

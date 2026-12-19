@@ -1,0 +1,29 @@
+services:
+  ps5upload:
+    container_name: ps5upload
+    restart: unless-stopped
+    image: ghcr.io/phantomptr/ps5upload-engine-webui:13.1.38@sha256:944789e1026ecef280670ee995a7d94066e7d73738f39feafee19e036d20d165
+    network_mode: host
+    environment:
+      PS5_ADDR: ${PS5_ADDR}
+      PS5UPLOAD_ALLOW_IP: ${PS5UPLOAD_ALLOW_IP}
+      PS5UPLOAD_MCP_READ_ONLY: '1'
+      PS5UPLOAD_ALLOW_HOST: ps5.${DOMAIN}
+    labels:
+      proxy.exclude: 'true'
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    security_opt:
+    - no-new-privileges:true
+    volumes:
+    - ps5upload-data:/data
+    - /mnt/media:/mnt/media:ro
+    profiles:
+    - ps5upload
+    - all
+volumes:
+  ps5upload-data: null
+

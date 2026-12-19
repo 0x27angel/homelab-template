@@ -1,0 +1,91 @@
+services:
+  monicaclassic-app:
+    image: monica:4.1.2@sha256:66d0a53c77d016aa4b75eaeb39eec881bb1f10f3750d0ee211a4f9dce2172281
+    container_name: monicaclassic-app
+    restart: unless-stopped
+    depends_on:
+      monicaclassic-db:
+        condition: service_started
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      APP_ENV: production
+      APP_URL: https://${MONICACLASSIC_HOSTNAME:-monica.${DOMAIN}}
+      APP_TRUSTED_PROXIES: '*'
+      DB_CONNECTION: mysql
+      DB_HOST: monicaclassic-db
+      DB_PORT: 3306
+      DB_DATABASE: monica
+      DB_USERNAME: monica
+      DB_USE_UTF8MB4: 'true'
+    volumes:
+    - ${DOCKER_DATA_DIR}/monicaclassic/storage:/var/www/html/storage
+    tmpfs:
+    - /var/www/html/bootstrap/cache:uid=33,gid=33
+    - /var/www/html/storage/app:uid=33,gid=33
+    - /var/www/html/storage/framework/cache:uid=33,gid=33
+    - /var/www/html/storage/framework/sessions:uid=33,gid=33
+    - /var/www/html/storage/framework/views:uid=33,gid=33
+    - /var/www/html/storage/logs:uid=33,gid=33
+    labels:
+      proxy.aliases: ${MONICACLASSIC_HOSTNAME:-monica.${DOMAIN}}
+      proxy.depends_on: monicaclassic-db:service_started
+      proxy.#1: "port: 80\nmiddlewares:\n  cidr_whitelist:\n    allow:\n    - 127.0.0.1\n    - 10.0.0.0/8\n    - 100.64.0.0/10\n    - 172.16.0.0/12\n    - 203.0.113.11/32\n    status_code: 403\n    message: Access denied\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Monica\n  icon: '@selfhst/monica.svg'\n  description: Home CRM & relationship manager\n  category: Productivity\n"
+    networks:
+    - monicaclassic_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:80/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    profiles:
+    - monicaclassic
+    - all
+  monicaclassic-db:
+    image: mariadb:11@sha256:e1d5495f445654134f226f55a41ce0da227116f6f27f283101f405c794d841fc
+    container_name: monicaclassic-db
+    restart: unless-stopped
+    command: --skip-name-resolve
+    labels:
+      proxy.exclude: proxy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      MYSQL_DATABASE: monica
+      MYSQL_USER: monica
+    volumes:
+    - ${DOCKER_DATA_DIR}/monicaclassic/db:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - mariadb-admin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+    - monicaclassic_internal
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - monicaclassic
+    - all
+networks:
+  monicaclassic_internal:
+    driver: bridge
+

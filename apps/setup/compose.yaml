@@ -1,0 +1,42 @@
+services:
+  setup:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: setup:dev
+    container_name: setup
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      RECEIPT_DB: /data/setup.sqlite3
+      TZ: ${TZ}
+      ADMIN_HOSTS: ${SETUP_ADMIN_HOSTS:-setup.${DOMAIN}}
+      AIOM_BASE: http://aiomanager:1610
+      AIOM_METADATA_BASE: http://aiometadata:3232
+    volumes:
+    - ./data:/data
+    expose:
+    - 8080
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=5)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    labels:
+      proxy.aliases: ${SETUP_HOSTNAME:-setup.${DOMAIN}}
+      proxy.#1: "port: 8080\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n    scopes: openid,profile,email,groups\nhomepage:\n  name: Setup\n  description: One-click Nuvio setup for members\n  category: Streaming\n"
+    profiles:
+    - setup
+    - all
+

@@ -1,0 +1,79 @@
+services:
+  hindsight-postgres:
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    container_name: hindsight-postgres
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      POSTGRES_USER: hindsight
+      POSTGRES_DB: hindsight
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+    - ${DOCKER_DATA_DIR}/hindsight/postgres:/var/lib/postgresql/data
+    networks:
+    - hindsight_internal
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U hindsight -d hindsight
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - hindsight
+    - all
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:1.3.2@sha256:ca6b4698ea4ce9f1df45cd539fa3f558939ac4a6e6917af0f4c5c0603ec94272
+    container_name: hindsight
+    restart: unless-stopped
+    depends_on:
+      hindsight-postgres:
+        condition: service_healthy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      HINDSIGHT_API_LLM_PROVIDER: opencode-go
+      HINDSIGHT_API_LLM_MODEL: deepseek-v4.1-flash
+      HINDSIGHT_API_LLM_BASE_URL: https://opencode.ai/zen/go/v1
+      HINDSIGHT_API_LLM_DEFAULT_HEADERS: '{"x-opencode-session": "hindsight-homelab-1"}'
+      HINDSIGHT_API_ENABLE_BANK_LLM_HEALTH: 'true'
+      HINDSIGHT_API_WORKER_ID: hindsight-homelab-1
+      HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: 'true'
+    ports:
+    - 127.0.0.1:8890:8888
+    - 127.0.0.1:8891:9999
+    volumes:
+    - hindsight_home:/home/hindsight
+    networks:
+    - hindsight_internal
+    shm_size: 1g
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8888/health/live', timeout=5).status == 200 else 1)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 240s
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.aliases: ${HINDSIGHT_HOSTNAME:-memory.${DOMAIN}}
+      proxy.#1: "port: 9999\nmiddlewares:\n  cidr_whitelist:\n    allow:\n    - 127.0.0.1\n    - 10.0.0.0/8\n    - 100.64.0.0/10\n    status_code: 403\n    message: Access denied\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Hindsight\n  icon: https://cdn.jsdelivr.net/gh/vectorize-io/hindsight@v0.10.0/hindsight-favicon.png\n  description: Agent long-term memory — graph recall + reflect\n  category: AI\n"
+    profiles:
+    - hindsight
+    - all
+volumes:
+  hindsight_home: null
+networks:
+  hindsight_internal:
+    driver: bridge
+

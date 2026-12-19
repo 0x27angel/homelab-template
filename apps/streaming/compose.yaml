@@ -1,0 +1,436 @@
+services:
+  aiostreams:
+    image: ghcr.io/viren070/aiostreams:2026.11.03.1901-nightly@sha256:337ba32fc94ac406ef621d1cbe31a3634ff1e49ce8c2e41d22f9db518724a54d
+    container_name: aiostreams
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      BASE_URL: https://${STREAMING_AIOSTREAMS_HOSTNAME:-aiostreams.${DOMAIN}}
+      BUILTIN_STREMTHRU_URL: http://stremthru:8080
+      COMET_URL: http://comet:8000
+      REGEX_FILTER_ACCESS: all
+      SEL_SYNC_ACCESS: all
+      ALLOW_PRIVATE_URLS: 'true'
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/aiostreams:/app/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:3000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${STREAMING_AIOSTREAMS_HOSTNAME:-aiostreams.${DOMAIN}}
+      proxy.#1: "port: 3000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000035\" data-domains=\"aiostreams.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: AIOStreams\n  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/aiostreams-light.svg\n  description: Stream aggregator\n  category: Streaming\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  aiometadata:
+    image: ghcr.io/cedya77/aiometadata:latest@sha256:c17e1aa7c670055e14dea99087cfe18ff07fa6ea4dfce9c3484830a718e066ce
+    container_name: aiometadata
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      HOST_NAME: https://${STREAMING_AIOMETADATA_HOSTNAME:-aiometadata.${DOMAIN}}
+      ADDON_PASSWORD: ''
+      REDIS_URL: redis://aiometadata-redis:6379
+      DATABASE_URI: sqlite://addon/data/db.sqlite
+      NODE_ENV: production
+      PORT: '3232'
+      LOG_LEVEL: info
+      CACHE_WARMUP_MODE: comprehensive
+      CACHE_WARMUP_UUIDS: 00000000-0000-4000-8000-000000000011,00000000-0000-4000-8000-000000000062
+      ENABLE_BUILTIN_POSTER_CACHE: 'true'
+      CATALOG_WARMUP_MAX_PAGES_PER_CATALOG: 3
+      CATALOG_WARMUP_QUIET_HOURS_ENABLED: 'true'
+      CATALOG_WARMUP_QUIET_HOURS: 13:00-09:00
+      IMAGE_WARM_CONCURRENCY_MAX: '8'
+      CATALOG_WARMUP_INTERVAL_HOURS: 48
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/aiometadata:/app/addon/data
+    networks:
+    - streaming_internal
+    depends_on:
+      aiometadata-redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - --no-verbose
+      - --tries=1
+      - --spider
+      - http://localhost:3232/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    labels:
+      proxy.aliases: ${STREAMING_AIOMETADATA_HOSTNAME:-aiometadata.${DOMAIN}}
+      proxy.#1: "port: 3232\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000059\" data-domains=\"aiometadata.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nrules: \"path /api/config {\\n  error 403 \\\"configuration endpoint is private\\\"\\n}\\n\"\nhomepage:\n  name: AIOMetadata\n  icon: https://cdn.jsdelivr.net/gh/cedya77/aiometadata@dev/public/logo.png\n  description: Metadata provider\n  category: Streaming\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  aiometadata-redis:
+    image: redis:8-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+    container_name: aiometadata-redis
+    restart: unless-stopped
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/aiometadata-redis:/data
+    networks:
+    - streaming_internal
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 999:999
+    profiles:
+    - streaming
+    - all
+  comet:
+    image: ghcr.io/g0ldyy/comet:latest@sha256:dca62133336e02784d02aaad861381820674d1c8e3e98a03797610b81ee4defe
+    container_name: comet
+    restart: unless-stopped
+    mem_limit: 3g
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      DATABASE_TYPE: postgresql
+      ADDON_ID: stremio.${DOMAIN}
+      ADDON_NAME: Comet
+      SCRAPE_PROWLARR: both
+      PROWLARR_URL: http://prowlarr:9696
+      PROWLARR_INDEXERS: '["17","19","20"]'
+      INDEXER_MANAGER_TIMEOUT: 40
+      INDEXER_MANAGER_WAIT_TIMEOUT: 40
+      INDEXER_MANAGER_UPDATE_INTERVAL: 900
+      LIVE_SCRAPE_TIMEOUT: 30
+      BACKGROUND_SCRAPE_TIMEOUT: 60
+      SCRAPER_TIMEOUT_OVERRIDES: '{"Prowlarr:live":45,"Prowlarr:background":75}'
+      GET_TORRENT_TIMEOUT: 25
+      COMETNET_ENABLED: 'True'
+      COMETNET_BOOTSTRAP_NODES: '["wss://cometnet.ford-laliberte.ca/cometnet/ws", "wss://comet.plexness.club/cometnet/ws", "wss://cometnet.swapnil.org/cometnet/ws"]'
+      COMETNET_MANUAL_PEERS: '["wss://cometnet.ford-laliberte.ca/cometnet/ws", "wss://comet.plexness.club/cometnet/ws"]'
+      COMETNET_ADVERTISE_URL: wss://${STREAMING_COMET_HOSTNAME:-comet.${DOMAIN}}/cometnet/ws
+      COMETNET_ALLOW_PRIVATE_PEX: 'True'
+      COMETNET_SKIP_REACHABILITY_CHECK: 'True'
+      FASTAPI_WORKERS: '1'
+      BACKGROUND_SCRAPER_ENABLED: 'True'
+      BACKGROUND_SCRAPER_MAX_MOVIES_PER_RUN: '25'
+      BACKGROUND_SCRAPER_MAX_SERIES_PER_RUN: '25'
+      BACKGROUND_SCRAPER_INTERVAL: '7200'
+      BACKGROUND_SCRAPER_CONCURRENT_WORKERS: '1'
+      BACKGROUND_SCRAPER_ALERT_FAIL_RATE: '0.8'
+      BACKGROUND_SCRAPER_ALERT_QUEUE_AGE: '172800'
+      SCRAPE_NYAA: 'True'
+      SCRAPE_TORRENTSDB: 'False'
+      PROMETHEUS_ENABLED: 'True'
+      EXECUTOR_MAX_WORKERS: '2'
+      SCRAPE_STREMTHRU: 'True'
+      STREMTHRU_SCRAPE_URL: http://stremthru:8080
+      UV_CACHE_DIR: /tmp/uv-cache
+    stop_grace_period: 30s
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/comet:/app/data
+    networks:
+      streaming_internal: null
+    depends_on:
+      comet-postgres:
+        condition: service_healthy
+    labels:
+      proxy.aliases: ${STREAMING_COMET_HOSTNAME:-comet.${DOMAIN}}
+      proxy.#1: "port: 8000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000065\" data-domains=\"comet.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Comet\n  icon: https://cdn.jsdelivr.net/gh/g0ldyy/comet@main/comet/assets/icon.png\n  description: Debrid search\n  category: Streaming\n"
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  comet-postgres:
+    image: postgres:17-alpine@sha256:526f86d93c6ea08fd3f1fe5605650cacc781b2c6013169a0ad8f42c7d3d84f32
+    container_name: comet-postgres
+    restart: unless-stopped
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      POSTGRES_USER: comet
+      POSTGRES_DB: comet
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/comet-postgres:/var/lib/postgresql/data
+    networks:
+    - streaming_internal
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U comet
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /var/run/postgresql
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  stremthru:
+    image: muniftanjim/stremthru:0.106.0@sha256:cf2cb61ee80142c102b0a3be73885b528959e04944cc9e0280a8f39401ef53bf
+    container_name: stremthru
+    restart: unless-stopped
+    mem_limit: 2g
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      STREMTHRU_BASE_URL: https://${STREAMING_STREMTHRU_HOSTNAME:-stremthru.${DOMAIN}}
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/stremthru:/app/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:8080/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${STREAMING_STREMTHRU_HOSTNAME:-stremthru.${DOMAIN}}
+      proxy.#1: "port: 8080\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000019\" data-domains=\"stremthru.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: StremThru\n  icon: https://pb.dashboardicons.com/api/files/community_gallery/ix4re5u6udy2may/256_3xh027hgmz.png\n  description: Debrid search\n  category: Streaming\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  watchly:
+    image: ghcr.io/timilsinabimal/watchly:1.18.2@sha256:063495a59c45ad2a0ddf705113a7a47ff24523f4075e1eb00e3f9c92afeb5b78
+    container_name: watchly
+    entrypoint:
+    - /app/.venv/bin/python
+    - main.py
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      HOST_NAME: https://${STREAMING_WATCHLY_HOSTNAME:-watchly.${DOMAIN}}
+      REDIS_URL: redis://watchly-redis:6379/0
+      PORT: '8000'
+      AUTO_UPDATE_CATALOGS: true
+      CATALOG_REFRESH_INTERVAL_SECONDS: 86400
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8000/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    networks:
+    - streaming_internal
+    depends_on:
+      watchly-redis:
+        condition: service_started
+    labels:
+      proxy.aliases: ${STREAMING_WATCHLY_HOSTNAME:-watchly.${DOMAIN}}
+      proxy.depends_on: watchly-redis:service_started
+      proxy.#1: "port: 8000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000008\" data-domains=\"watchly.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Watchly\n  icon: '@walkxcode/stremio.svg'\n  description: Recommendation engine\n  category: Streaming\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    profiles:
+    - streaming
+    - all
+  watchly-redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: watchly-redis
+    restart: unless-stopped
+    labels:
+      proxy.exclude: proxy
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/watchly-redis:/data
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+    - streaming_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 999:999
+    profiles:
+    - streaming
+    - all
+  aiomanager:
+    build:
+      context: ./patches/aiomanager
+    image: aiomanager:2.1.0-local
+    container_name: aiomanager
+    restart: unless-stopped
+    user: 1000:1000
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      PORT: '1610'
+      NODE_ENV: production
+      DB_TYPE: sqlite
+      DATA_DIR: /app/data
+      SSRF_ALLOW_PRIVATE: 'true'
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/aiomanager:/app/data
+    healthcheck:
+      test:
+      - CMD
+      - /nodejs/bin/node
+      - server/healthcheck.js
+      interval: 60s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    labels:
+      proxy.aliases: ${STREAMING_AIOMANAGER_HOSTNAME:-aiomanager.${DOMAIN}}
+      proxy.#1: "port: 1610\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000004\" data-domains=\"aiomanager.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: AIOManager\n  icon: https://cdn.jsdelivr.net/gh/Sonicx161/AIOManager@main/public/logo.png\n  description: Addon management\n  category: Streaming\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    profiles:
+    - streaming
+    - all
+  postersplus:
+    image: ghcr.io/umbraprojects/postersplus:dev@sha256:572b6535447e2f6ebb697a99354b0a2ebe959a1de9526562de45ef1049d16438
+    container_name: postersplus
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 16384
+        hard: 65536
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      ADMIN_KEY: ''
+      QUALITY_SOURCE: scraper
+      SCRAPER_URL: http://comet:8000
+      FORWARDED_ALLOW_IPS: 172.16.0.0/12
+      CACHE_WARM_ENABLED: 'true'
+      CACHE_WARM_AT_HOUR: '11'
+      TEXTLESS_TEXT_DETECTION: 'false'
+    volumes:
+    - ${DOCKER_DATA_DIR}/streaming/postersplus:/app/cache
+    labels:
+      proxy.aliases: ${STREAMING_POSTERS_HOSTNAME:-posters.${DOMAIN}}
+      proxy.#1: "port: 8000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000033\" data-domains=\"posters.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Posters+\n  icon: https://cdn.jsdelivr.net/gh/UmbraProjects/PostersPlus@dev/static/favicon.png\n  description: Rating posters\n  category: Streaming\n"
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import http.client; c = http.client.HTTPConnection('localhost', 8000, timeout=8); c.request('GET', '/health'); r = c.getresponse(); raise SystemExit(0 if r.status == 200 else 1)
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    read_only: true
+    tmpfs:
+    - /tmp
+    profiles:
+    - streaming
+    - all
+networks:
+  streaming_internal:
+    driver: bridge
+

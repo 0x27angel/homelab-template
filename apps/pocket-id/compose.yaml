@@ -1,0 +1,33 @@
+services:
+  pocket-id:
+    image: ghcr.io/pocket-id/pocket-id:v3.1.0@sha256:89d9e93bd17d938421e803efa8b36053586718e261dcb4417be010abb823d958
+    container_name: pocket-id
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - APP_URL=https://${POCKET_ID_HOSTNAME:-id.${DOMAIN}}
+    - TRUST_PROXY=true
+    - ANALYTICS_DISABLED=true
+    - VERSION_CHECK_DISABLED=true
+    volumes:
+    - ${DOCKER_DATA_DIR}/pocket-id/data:/app/data
+    - ${DOCKER_DATA_DIR}/pocket-id/cache:/app/cache
+    expose:
+    - '1411'
+    labels:
+      proxy.aliases: ${POCKET_ID_HOSTNAME:-id.${DOMAIN}}
+      proxy.#1: "port: 1411\nhomepage:\n  name: Pocket ID\n  icon: '@selfhst/pocket-id.svg'\n  description: OIDC single sign-on provider\n  category: Infrastructure"
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - core
+    - all
+

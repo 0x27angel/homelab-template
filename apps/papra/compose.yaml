@@ -1,0 +1,32 @@
+services:
+  papra:
+    image: ghcr.io/papra-hq/papra:latest@sha256:a281cb44176dbe5323e0f7ea2d6fd34d58914a3a8525c36437a086d1d7c4fef8
+    container_name: papra
+    restart: unless-stopped
+    user: 1000:1000
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - APP_BASE_URL=https://${PAPRA_HOSTNAME:-papra.${DOMAIN}}
+    volumes:
+    - ${DOCKER_DATA_DIR}/papra/app-data:/app/app-data
+    expose:
+    - 1221
+    labels:
+      proxy.aliases: ${PAPRA_HOSTNAME:-papra.${DOMAIN}}
+      proxy.#1: "port: 1221\nmiddlewares:\n  cidr_whitelist:\n    allow:\n    - 127.0.0.1\n    - 10.0.0.0/8\n    - 100.64.0.0/10\n    - 172.16.0.0/12\n    status_code: 403\n    message: Access denied\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Papra\n  icon: '@selfhst/papra.svg'\n  description: Document archiving\n  category: Home\n"
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - node -e "fetch('http://127.0.0.1:1221/api/health').then(r=>r.json()).then(d=>{if(d.status!=='ok')process.exit(1)})"
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    profiles:
+    - papra
+    - all
+

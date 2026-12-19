@@ -1,0 +1,65 @@
+services:
+  crowdsec:
+    image: crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+    container_name: crowdsec-engine
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - COLLECTIONS=crowdsecurity/nginx crowdsecurity/sshd crowdsecurity/appsec-generic-rules crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-crs
+    - USE_WAL=true
+    - GID=1000
+    - UID=1000
+    volumes:
+    - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+    - ./config/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+    - ./config/appsec-configs:/etc/crowdsec/appsec-configs
+    - ./config/appsec-rules/oidc-arg-exclusions.yaml:/etc/crowdsec/appsec-rules/oidc-arg-exclusions.yaml:ro
+    - ./config/parsers/s02-enrich/whitelists.yaml:/etc/crowdsec/parsers/s02-enrich/whitelists.yaml:ro
+    - ${DOCKER_DATA_DIR}/crowdsec/data:/var/lib/crowdsec/data
+    - ../godoxy/logs:/var/log/godoxy:ro
+    - /var/log/auth.log:/var/log/auth.log:ro
+    ports:
+    - 127.0.0.1:7422:8080
+    - 127.0.0.1:6060:6060
+    - 127.0.0.1:7424:7424
+    labels:
+      proxy.exclude: '1'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - crowdsec
+    - all
+  appsec-sidecar:
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    container_name: appsec-sidecar
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - ./appsec-sidecar/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+    labels:
+      proxy.exclude: '1'
+    profiles:
+    - crowdsec
+    - all
+  crowdsec-web-ui:
+    image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.10@sha256:c5253a285ee6794f699d7a3620857c2462a2db4bddafbc1b19e0c7697bb85653
+    container_name: crowdsec-web-ui
+    restart: unless-stopped
+    user: 1000:1000
+    environment:
+    - CONFIG_INSTANCE_METRICS_URL=http://crowdsec:6060/metrics
+    volumes:
+    - ./webui-data:/app/data
+    labels:
+      proxy.aliases: ${CROWDSEC_HOSTNAME:-crowdsec.${DOMAIN}}
+      proxy.#1: "port: '3000'\nhomepage:\n  name: CrowdSec\n  icon: '@selfhst/crowdsec.svg'\n  description: Intrusion detection & threat intelligence\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    depends_on:
+    - crowdsec
+    profiles:
+    - crowdsec
+    - all
+

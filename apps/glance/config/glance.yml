@@ -1,0 +1,1220 @@
+# Glance v0.8.5 — homelab dashboard
+# Example widgets for this template; adjust hosts and URLs to your deployment.
+# Internal check URLs use container names on sharednet; click URLs are public.
+
+server:
+  host: 0.0.0.0
+  port: 8080
+  proxied: true
+  base-url: https://glance.example.com
+  # serves /assets/* from the mounted config dir (used by custom-css-file below)
+  assets-path: /app/config/assets
+
+theme:
+  # Default = Light (base). Dark palettes remain reachable via the stock theme picker.
+  light: true
+  background-color: 0 0 95
+  primary-color: 0 0 10
+  positive-color: 120 40 40
+  negative-color: 0 90 50
+  # global type scale override (root 10px -> 12px, +20%)
+  custom-css-file: /assets/custom.css
+  presets:
+    # --- Glance built-in palettes (exact HSL from glance docs/themes.md) ---
+    # Keys are URL-safe (page.js builds /api/set-theme/<key> without encodeURIComponent);
+    # they're also what serves in the picker (swatches only, no text labels).
+    zebra:
+      light: true
+      background-color: 0 0 95
+      primary-color: 0 0 10
+      negative-color: 0 90 50
+    catppuccin-latte:
+      light: true
+      background-color: 220 23 95
+      contrast-multiplier: 1.0
+      primary-color: 220 91 54
+      positive-color: 109 58 40
+      negative-color: 347 87 44
+    kanagawa-dark:
+      background-color: 240 13 14
+      primary-color: 51 33 68
+      negative-color: 358 100 68
+      contrast-multiplier: 1.2
+    catppuccin-mocha:
+      background-color: 240 21 15
+      contrast-multiplier: 1.2
+      primary-color: 217 92 83
+      positive-color: 115 54 76
+      negative-color: 347 70 65
+    catppuccin-macchiato:
+      background-color: 232 23 18
+      contrast-multiplier: 1.2
+      primary-color: 220 83 75
+      positive-color: 105 48 72
+      negative-color: 351 74 73
+    catppuccin-frappe:
+      background-color: 229 19 23
+      contrast-multiplier: 1.2
+      primary-color: 222 74 74
+      positive-color: 96 44 68
+      negative-color: 359 68 71
+
+pages:
+  - name: Home
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            title: From My Window
+            cache: 10s
+            url: http://glance-aircraft-helper:8787/api/aircraft
+            template: |
+              {{ $acCount := .JSON.Int "count" }}
+              {{ $acErr := .JSON.String "error" }}
+              {{ $sh := newRequest "http://glance-ship-helper:8790/api/ships" | getResponse }}
+              {{ $shCount := 0 }}{{ $shHarb := 0 }}{{ $shErr := "" }}{{ $shStatus := "" }}{{ $shUpdated := "" }}
+              {{ if eq $sh.Response.StatusCode 200 }}
+                {{ $shCount = $sh.JSON.Int "count" }}
+                {{ $shHarb = $sh.JSON.Int "harbour_count" }}
+                {{ $shErr = $sh.JSON.String "error" }}
+                {{ $shStatus = $sh.JSON.String "feed_status" }}
+                {{ $shUpdated = $sh.JSON.String "updated" }}
+              {{ else }}
+                {{ $shErr = "ships feed unreachable" }}
+              {{ end }}
+              <style>
+                .fwm-anchor{position:relative;cursor:help;display:block;width:100%;height:auto;min-height:0;text-align:left;background:none;border:none;border-bottom:1px dotted var(--color-text-subdue);padding:0;margin:0;line-height:1.3;font:inherit;color:inherit;text-transform:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+                .fwm-tip{position:absolute;bottom:calc(100% + 8px);left:0;z-index:999;padding:6px 10px;border-radius:6px;background:#141414;color:#e6e6e6;font-size:12px;line-height:1.45;font-weight:500;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,.55);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease;white-space:normal;width:max-content;max-width:300px;text-align:left}
+                .fwm-tip-r{left:auto;right:0}
+                .fwm-tip-line{display:block;white-space:normal}
+                @media (hover: hover){.fwm-anchor:hover .fwm-tip,.fwm-anchor:focus-visible .fwm-tip{opacity:1;transform:translateY(0)}}
+                @media (hover: none){.fwm-anchor:active .fwm-tip{opacity:1;transform:translateY(0)}}
+                .fwm-plane{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+                .fwm-name{letter-spacing:.3px;text-transform:uppercase;line-height:1.35;min-width:0;overflow-wrap:break-word}
+                .fwm-name-inline{display:inline-block;width:auto;flex:0 1 auto}
+                .fwm-swatches{display:inline-flex;gap:5px;flex:none}
+                .fwm-swatch{width:1em;height:1em;border-radius:4px;box-sizing:border-box}
+                .fwm-meta{flex:none;padding-top:2px}
+                .fwm-badge{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--color-text-subdue);border-radius:4px;font-size:10px;letter-spacing:.6px;text-transform:uppercase;vertical-align:middle}
+                .fwm-badge-pos{border-color:rgba(184,187,38,.55);color:#b8bb26}
+                .fwm-badge-neg{border-color:rgba(251,73,52,.55);color:#fb4934}
+                .fwm-badge-muted{border-color:var(--color-text-subdue);color:var(--color-text-subdue)}
+                .fwm-stale{opacity:.55}
+                .fwm-harbour{opacity:.75}
+                .fwm-feed{padding:10px 12px;border:1px solid;border-radius:6px}
+                .fwm-section{font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin:14px 0 6px;color:var(--color-text-subdue)}
+                .fwm-section:first-of-type{margin-top:0}
+              </style>
+              {{ $heliCount := .JSON.Int "heli_count" }}
+              {{ if and (eq $acErr "") (gt $heliCount 0) }}
+              <div class="size-h6 fwm-section">HELICOPTERS</div>
+              <ul class="list list-gap-10">
+                {{ range $a := .JSON.Array "helicopters" }}
+                  <li class="widget-content-frame{{ if eq ($a.String "stale") "true" }} fwm-stale{{ end }}" style="padding:12px;">
+                    {{ if $a.String "icao24" }}<a href="https://globe.airplanes.live/?icao={{ $a.String "icao24" }}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block;">{{ end }}
+                    <div class="fwm-plane">
+                      <span class="size-h4" aria-hidden="true">🚁</span>
+                      <button type="button" class="size-h4 fwm-name fwm-anchor fwm-name-inline">{{ $a.String "livery.name" }}{{ if $a.String "desc" }}
+                        <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "desc" }}</span>{{ if $a.String "operator" }}<span class="fwm-tip-line">{{ $a.String "operator" }}</span>{{ end }}</span>{{ end }}
+                      </button>
+                      <span class="fwm-swatches" aria-hidden="true">
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.primary" }};border:1px solid {{ $a.String "livery.primary" }}"></span>
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.accent" }};border:1px solid {{ $a.String "livery.accent" }}"></span>
+                      </span>
+                    </div>
+                    <div class="size-h6 color-subdue fwm-meta" style="white-space:nowrap;margin-top:2px;">{{ $a.String "meta_reg" }}{{ if $a.String "type" }} · {{ $a.String "type" }}{{ end }}{{ if $a.String "year" }} · {{ $a.String "year" }}{{ end }}</div>
+                    <div class="size-h3 color-primary" style="margin-block:2px 6px;line-height:1.3;overflow-wrap:break-word;">{{ if $a.String "dest" }}{{ if $a.String "origin" }}{{ $a.String "origin" }} → {{ end }}{{ $a.String "dest" }}{{ else }}{{ $a.String "desc" }}{{ end }}{{ if $a.String "phase" }} <span class="fwm-badge fwm-badge-muted">{{ $a.String "phase" }}</span>{{ end }}</div>
+                    {{ if $a.String "icao24" }}</a>{{ end }}
+                    <div style="border-bottom:1px solid;margin-block:8px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;user-select:none;-webkit-user-select:none;">
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "alt_ft" }}ft{{ if $a.String "tip_altitude" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_altitude" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ALTITUDE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "speed_kt" }}{{ $a.String "speed_kt" }}kt{{ else }}—{{ end }}{{ if $a.String "tip_speed" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_speed" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">SPEED</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "vert_disp" }}{{ $a.String "vert_disp" }}{{ else }}—{{ end }}{{ if $a.String "tip_vertical" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_vertical" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">VERTICAL</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "elevation" }}°{{ if $a.String "tip_elevation" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_elevation" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ELEVATION</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "dist_km" }}km{{ if $a.String "tip_distance" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_distance" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">DISTANCE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "bearing_disp" }}{{ if $a.String "tip_bearing" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_bearing" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">BEARING</div>
+                      </div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+              {{ end }}
+              <div class="size-h6 fwm-section">PLANES</div>
+              {{ if $acErr }}
+                <div class="color-negative fwm-feed">Aircraft feed unavailable — check helper</div>
+              {{ else if eq $acCount 0 }}
+                <div class="color-subdue padding-block-5">No planes in view right now</div>
+              {{ else }}
+              <ul class="list list-gap-10">
+                {{ range $a := .JSON.Array "aircraft" }}
+                  <li class="widget-content-frame{{ if eq ($a.String "stale") "true" }} fwm-stale{{ end }}" style="padding:12px;">
+                    {{ if $a.String "icao24" }}<a href="https://globe.airplanes.live/?icao={{ $a.String "icao24" }}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block;">{{ end }}
+                    <div class="fwm-plane">
+                      <span class="size-h4 fwm-name">{{ $a.String "livery.name" }}</span>
+                      <span class="fwm-swatches" aria-hidden="true">
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.primary" }};border:1px solid {{ $a.String "livery.primary" }}"></span>
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.accent" }};border:1px solid {{ $a.String "livery.accent" }}"></span>
+                      </span>
+                    </div>
+                    <div class="size-h6 color-subdue fwm-meta" style="white-space:nowrap;margin-top:2px;">{{ $a.String "meta_reg" }}{{ if $a.String "type" }} · {{ $a.String "type" }}{{ end }}{{ if $a.String "year" }} · {{ $a.String "year" }}{{ end }}</div>
+                    <div class="size-h3 color-primary" style="margin-block:2px 6px;line-height:1.3;overflow-wrap:break-word;">{{ if $a.String "dest" }}{{ if $a.String "origin" }}{{ $a.String "origin" }} → {{ end }}{{ $a.String "dest" }}{{ else }}{{ $a.String "desc" }}{{ end }}{{ if $a.String "phase" }} <span class="fwm-badge fwm-badge-muted">{{ $a.String "phase" }}</span>{{ end }}</div>
+                    {{ if $a.String "icao24" }}</a>{{ end }}
+                    <div style="border-bottom:1px solid;margin-block:8px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;user-select:none;-webkit-user-select:none;">
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "alt_ft" }}ft{{ if $a.String "tip_altitude" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_altitude" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ALTITUDE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "speed_kt" }}{{ $a.String "speed_kt" }}kt{{ else }}—{{ end }}{{ if $a.String "tip_speed" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_speed" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">SPEED</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "vert_disp" }}{{ $a.String "vert_disp" }}{{ else }}—{{ end }}{{ if $a.String "tip_vertical" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_vertical" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">VERTICAL</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "elevation" }}°{{ if $a.String "tip_elevation" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_elevation" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ELEVATION</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "dist_km" }}km{{ if $a.String "tip_distance" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_distance" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">DISTANCE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "bearing_disp" }}{{ if $a.String "tip_bearing" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_bearing" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">BEARING</div>
+                      </div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+              {{ end }}
+              <div class="size-h6 fwm-section">SHIPS</div>
+              {{ $pn := $sh.JSON.String "predict.headline" }}
+              {{ if $pn }}<div class="size-h6 color-highlight" style="margin-bottom:6px;letter-spacing:.4px;">{{ $pn }}</div>{{ end }}
+              {{ if eq $shStatus "degraded" }}
+                <div class="fwm-feed" style="border-color:rgba(184,187,38,.4);color:#b8bb26;padding:6px 10px;font-size:11px;letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;">Schedule data · live AIS offline</div>
+              {{ end }}
+              {{ if and $shErr (eq $shCount 0) }}
+                <div class="color-negative fwm-feed">Ships feed unavailable — check helper</div>
+              {{ else if eq $shCount 0 }}
+                <div class="color-subdue padding-block-5">No ships in view right now{{ if $shHarb }} · {{ $shHarb }} harbour craft nearby{{ end }}</div>
+              {{ else }}
+              <ul class="list list-gap-10">
+                {{ range $s := $sh.JSON.Array "ships" }}
+                  {{ $cls := $s.String "type_class" }}
+                  {{ $op := $s.String "cargo_op" }}
+                  {{ $dwt := $s.Int "dwt" }}
+                  {{ $built := $s.Int "built" }}
+                  <li class="widget-content-frame{{ if eq ($s.String "stale") "true" }} fwm-stale{{ else if eq $cls "harbour" }} fwm-harbour{{ end }}" style="padding:12px;">
+                    <div style="display:flex;align-items:baseline;gap:8px;min-width:0;">
+                      <a class="size-h4" href="{{ $s.String "mt_url" }}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;min-width:0;overflow-wrap:break-word;">{{ $s.String "name" }}</a>
+                      {{ if $s.String "type" }}<span class="fwm-badge{{ if eq $cls "harbour" }} fwm-badge-muted{{ else }} fwm-badge-pos{{ end }}">{{ $s.String "type" }}</span>{{ end }}
+                      {{ if $s.String "size_class" }}<span class="size-h6 color-subdue">{{ $s.String "size_class" }}</span>{{ end }}
+                      {{ if eq ($s.String "source_detail") "aisstream" }}<span class="fwm-badge fwm-badge-pos">AIS live</span>{{ else if eq ($s.String "source_detail") "vesselapi" }}<span class="fwm-badge fwm-badge-pos">AIS</span>{{ else if eq ($s.String "source_detail") "dpworld" }}<span class="fwm-badge fwm-badge-muted">Sched</span>{{ else if eq ($s.String "synthetic") "true" }}<span class="fwm-badge fwm-badge-neg">AIS gap</span>{{ end }}
+                    </div>
+                    <div class="size-h6 color-subdue" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $s.String "flag_name" }} · {{ $s.String "nav_status" }}{{ if $s.String "berth" }} · <span>{{ $s.String "berth" }}</span>{{ end }}{{ if $s.String "len_m" }} · {{ $s.String "len_m" }}m{{ end }}{{ if $s.String "dest" }} · → {{ $s.String "dest" }}{{ end }}{{ if $s.String "eta_disp" }} · ETA {{ $s.String "eta_disp" }}{{ end }}{{ if eq ($s.String "ghost") "true" }} · <span class="color-negative">offline</span>{{ end }}</div>
+                    {{ $dpA := $s.String "dp_arrived_rel" }}{{ $dpD := $s.String "dp_depart_rel" }}
+                    {{ if or $dpA $dpD }}
+                    <div class="size-h6 color-subdue" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ if $dpA }}Arrived {{ $dpA }}{{ end }}{{ if and $dpA $dpD }} · {{ end }}{{ if $dpD }}Departing {{ $dpD }}{{ end }}
+                      <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">DP World schedule — Arrived = berthed date. Departure ~ = Cut-Off + 2 days (DP World publishes no ETD).</span></span>
+                    </div>
+                    {{ end }}
+                    <div style="border-bottom:1px solid;margin-block:8px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;user-select:none;-webkit-user-select:none;">
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if eq $op "LOAD" }}LOADING{{ else if eq $op "DISCHARGE" }}UNLOADING{{ else }}—{{ end }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ if eq $op "LOAD" }}Loading cargo — DP World schedule. Berth op, can change daily.{{ else if eq $op "DISCHARGE" }}Unloading cargo — DP World schedule. Berth op, can change daily.{{ else }}Berth operation unknown — DP World schedule has no row for this ship.{{ end }}</span></span>
+                        </button>
+                        <div class="size-h6">CARGO OP</div>
+                      </div>
+                      <div>
+                        {{ $draught := $s.String "draught" }}
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $draught }}{{ $draught }}m {{ $s.String "trend_arrow" }}{{ else }}—{{ end }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $s.String "tip_draught" }}</span></span>
+                        </button>
+                        <div class="size-h6">DRAUGHT</div>
+                      </div>
+                      <div>
+                        {{ $al := $s.String "alongside_disp" }}
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $al }}{{ $al }}{{ else }}—{{ end }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">Time alongside at the berth — from AIS history. Loading/unloading takes days.</span></span>
+                        </button>
+                        <div class="size-h6">ALONGSIDE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $dwt }}{{ div $dwt 1000 }}k DWT{{ else if $built }}{{ $built }}{{ else }}—{{ end }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ if $dwt }}Deadweight tonnage — cargo capacity.{{ if $built }} Built {{ $built }}.{{ end }}{{ else if $built }}Built {{ $built }}.{{ else }}Capacity unknown for this ship.{{ end }}</span></span>
+                        </button>
+                        <div class="size-h6">CAPACITY</div>
+                      </div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+              {{ end }}
+
+          - type: custom-api
+            title: Next bus
+            cache: 30s
+            url: "http://glance-bus-helper:8788/api/bus?limit=1"
+            template: |
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">{{ $err }}</div>
+              {{ else }}
+                <div style="display:flex;align-items:center;gap:calc(var(--widget-content-horizontal-padding) + 12px);padding:0 12px;">
+                  {{/* one route badge for the whole list — same bus, two directions; GTFS has no route_color, using TransLink blue */}}
+                  <span style="flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:28px;padding:0 8px;border-radius:6px;background:#0072BC;color:#fff;font-size:14px;font-weight:700;letter-spacing:.5px;">112</span>
+                  <div style="flex:1;min-width:0;">
+                    {{ range $r := .JSON.Array "rows" }}
+                      {{ $dir := $r.String "direction" }}
+                      {{ $sched := $r.String "scheduled" }}
+                      {{ $stat := $r.String "status" }}
+                      {{ $empty := $r.String "empty" }}
+                      {{ $last := $r.String "last" }}
+                      {{ $m := $r.Int "mins" }}
+                      {{ if eq $empty "true" }}
+                        <div class="size-h6 color-subdue" style="padding-block:6px;border-bottom:1px solid var(--color-text-subdue);">no more buses tonight</div>
+                      {{ else }}
+                        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-block:6px;border-bottom:1px solid var(--color-text-subdue);">
+                          <span class="size-h4" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ $dir | trimPrefix "To " | replaceAll " Station" "" }} <span class="size-h6 color-subdue">· {{ $sched }}{{ if $last }} · <span class="color-highlight">last bus</span>{{ end }}</span></span>
+                          <span class="size-h3 {{ if eq $stat "late" }}color-negative{{ else if eq $stat "early" }}color-highlight{{ else }}color-positive{{ end }}" style="flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;">{{ if le $m 1 }}DUE{{ else if ge $m 60 }}{{ div $m 60 }}h{{ mod $m 60 }}m{{ else }}{{ $m }}m{{ end }}</span>
+                        </div>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                </div>
+                {{ $alerts := .JSON.Array "alerts" }}
+                {{ if gt (len $alerts) 0 }}
+                  <div style="margin-top:8px;padding:8px 10px;border-left:3px solid var(--color-negative);background:color-mix(in srgb, var(--color-negative) 8%, transparent);border-radius:0 6px 6px 0;">
+                    <div class="size-h6" style="color:var(--color-negative);text-transform:uppercase;letter-spacing:.6px;font-weight:600;margin-bottom:4px;">⚠ Service alert</div>
+                    {{ range $i, $a := $alerts }}
+                      {{ if lt $i 2 }}
+                        <div class="size-h6 color-negative" style="display:flex;gap:6px;align-items:baseline;{{ if gt $i 0 }}margin-top:4px;{{ end }}">
+                          <span style="flex:none;">▲</span>
+                          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ $a }}">{{ $a }}</span>
+                        </div>
+                      {{ end }}
+                    {{ end }}
+                  </div>
+                {{ end }}
+              {{ end }}
+          - type: weather
+            location: London, UK
+            units: metric
+            hour-format: 24h
+
+          - type: custom-api
+            title: Air Quality
+            cache: 10m
+            url: https://api.waqi.info/feed/geo:${LAT};${LON}/?token=${WAQI_TOKEN}
+            template: |
+              <style>
+                .aq-hover{position:relative;cursor:help;display:block;width:100%;height:auto;min-height:0;background:none;border:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;text-transform:none;-webkit-tap-highlight-color:transparent}
+                .aq-tip-anchor{border-bottom:1px dotted var(--color-text-subdue)}
+                .aq-tip{position:absolute;bottom:calc(100% + 8px);left:0;z-index:999;padding:6px 10px;border-radius:6px;background:#141414;color:#e6e6e6;font-size:12px;line-height:1.45;font-weight:500;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,.55);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease;white-space:normal;width:max-content;max-width:280px}
+                @media (hover: hover){.aq-hover:hover .aq-tip,.aq-hover:focus-visible .aq-tip{opacity:1;transform:translateY(0)}}
+                @media (hover: none){.aq-hover:active .aq-tip{opacity:1;transform:translateY(0)}}
+                .aq-tip-line{display:block;white-space:normal}
+                .aq-tip-right{left:auto;right:0}
+                .aq-widget{-webkit-user-select:none;user-select:none}
+              </style>
+              {{ $aqiraw := .JSON.String "data.aqi" }}
+              {{ $offline := or (eq $aqiraw "") (eq $aqiraw "-") }}
+              {{ $updated := .JSON.String "data.time.iso" }}
+              {{ $humidity := .JSON.String "data.iaqi.h.v" }}
+              {{ $ozone := .JSON.String "data.iaqi.o3.v" }}
+              {{ $pm25 := .JSON.String "data.iaqi.pm25.v" }}
+              {{ $pressure := .JSON.String "data.iaqi.p.v" }}
+              {{ $pm10 := .JSON.String "data.iaqi.pm10.v" }}
+              {{ $no2 := .JSON.String "data.iaqi.no2.v" }}
+
+              <div class="aq-widget">
+              {{ if $offline }}
+                <div class="aq-hover color-negative" tabindex="0">
+                  <div class="size-h5">Air quality unavailable</div>
+                  <div class="aq-tip" role="tooltip">
+                    <div class="aq-tip-line">Station offline — no live reading{{ if $updated }} · last data {{ slice $updated 11 16 }}{{ end }}</div>
+                  </div>
+                </div>
+              {{ else }}
+                {{ $aqi := .JSON.Int "data.aqi" }}
+                {{ $label := "Good" }}{{ $guidance := "Windows open, run as normal." }}{{ $color := "#b8bb26" }}
+                {{ if and (gt $aqi 50) (le $aqi 100) }}{{ $label = "Moderate" }}{{ $guidance = "OK for most; sensitive people take it easy" }}{{ $color = "#fabd2f" }}
+                {{ else if and (gt $aqi 100) (le $aqi 150) }}{{ $label = "Unhealthy (sensitive)" }}{{ $guidance = "Sensitive groups: skip prolonged outdoor effort. Fine for you." }}{{ $color = "#fe8019" }}
+                {{ else if and (gt $aqi 150) (le $aqi 200) }}{{ $label = "Unhealthy" }}{{ $guidance = "Cut outdoor exertion. Keep windows closed." }}{{ $color = "#fb4934" }}
+                {{ else if and (gt $aqi 200) (le $aqi 300) }}{{ $label = "Very unhealthy" }}{{ $guidance = "Avoid outdoor activity. Windows closed." }}{{ $color = "#d3869b" }}
+                {{ else if gt $aqi 300 }}{{ $label = "Hazardous" }}{{ $guidance = "Stay in. Don't ventilate from outside." }}{{ $color = "#9d0006" }}
+                {{ end }}
+
+                {{ $dom := .JSON.String "data.dominentpol" }}
+                {{ $driver := "" }}{{ $driverVal := "" }}
+                {{ if eq $dom "pm25" }}{{ $driver = "PM2.5" }}{{ $driverVal = $pm25 }}
+                {{ else if eq $dom "pm10" }}{{ $driver = "PM10" }}{{ $driverVal = $pm10 }}
+                {{ else if eq $dom "o3" }}{{ $driver = "O₃" }}{{ $driverVal = $ozone }}
+                {{ else if eq $dom "no2" }}{{ $driver = "NO₂" }}{{ $driverVal = $no2 }}
+                {{ else if eq $dom "so2" }}{{ $driver = "SO₂" }}{{ $driverVal = .JSON.String "data.iaqi.so2.v" }}
+                {{ else if eq $dom "co" }}{{ $driver = "CO" }}{{ $driverVal = .JSON.String "data.iaqi.co.v" }}
+                {{ end }}
+
+                {{ $stale := false }}
+                {{ if $updated }}{{ $stale = lt (parseTime "rfc3339" $updated | formatTime "20060102150405") (offsetNow "-3h" | formatTime "20060102150405") }}{{ end }}
+
+                {{/* Pressure trend: Open-Meteo hourly surface pressure, compare last two hours */}}
+                {{ $pressPrev := 0.0 }}{{ $pressCur := 0.0 }}
+                {{
+                  $press := newRequest "https://api.open-meteo.com/v1/forecast?latitude=51.5074&longitude=-0.1278&hourly=surface_pressure&past_hours=2&forecast_hours=1&timezone=auto"
+                    | getResponse
+                }}
+                {{ if eq $press.Response.StatusCode 200 }}
+                  {{ range $p := $press.JSON.Array "hourly.surface_pressure" }}
+                    {{ $pressPrev = $pressCur }}
+                    {{ $pressCur = $p.Float "" }}
+                  {{ end }}
+                {{ end }}
+                {{ $trend := "·" }}
+                {{ if and (gt $pressCur $pressPrev) (gt $pressCur 0.0) }}{{ $trend = "▲" }}
+                {{ else if and (lt $pressCur $pressPrev) (gt $pressCur 0.0) }}{{ $trend = "▼" }}{{ end }}
+
+                <div class="flex justify-between">
+                  <div class="size-h5">
+                    {{ if le $aqi 50 }}
+                      <div class="color-positive">Good air quality{{ if $stale }} · <span class="color-negative">STALE</span>{{ end }}</div>
+                    {{ else if le $aqi 100 }}
+                      <div class="color-primary">Moderate air quality{{ if $stale }} · <span class="color-negative">STALE</span>{{ end }}</div>
+                    {{ else }}
+                      <div class="color-negative">Bad air quality{{ if $stale }} · STALE{{ end }}</div>
+                    {{ end }}
+                  </div>
+                </div>
+
+                <div class="color-highlight size-h2">AQI: {{ $aqiraw }}</div>
+                <div class="size-h6 color-subdue" style="margin-top: 2px;">{{ $guidance }}</div>
+
+                <div style="border-bottom: 1px solid; margin-block: 10px;"></div>
+
+                <div class="margin-block-2">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+
+                    <button type="button" class="aq-hover aq-tip-anchor">
+                      <span class="size-h3 color-highlight" style="display:block">{{ $humidity }}%</span>
+                      <span class="size-h6" style="display:block">HUMIDITY</span>
+                      <span class="aq-tip" role="tooltip">
+                        <span class="aq-tip-line">Comfort range 30–60%</span>
+                        <span class="aq-tip-line">Above 60% mold risk • below 30% dry air</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="aq-hover aq-tip-anchor">
+                      <span class="size-h3 color-highlight" style="display:block">{{ $ozone }} μg/m³</span>
+                      <span class="size-h6" style="display:block">OZONE</span>
+                      <span class="aq-tip aq-tip-right" role="tooltip">
+                        <span class="aq-tip-line">Ozone is an invisible gas that can irritate your lungs.</span>
+                        <span class="aq-tip-line">Peaks on hot, sunny afternoons • health limit 100 µg/m³ over 8h</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="aq-hover aq-tip-anchor">
+                      <span class="size-h3 color-highlight" style="display:block">{{ $pm25 }} μg/m³</span>
+                      <span class="size-h6" style="display:block">PM2.5</span>
+                      <span class="aq-tip" role="tooltip">
+                        <span class="aq-tip-line">Tiny particles from smoke and traffic that get deep into your lungs.</span>
+                        <span class="aq-tip-line">Health limit 15 µg/m³ over 24h</span>
+                      </span>
+                    </button>
+
+                    <button type="button" class="aq-hover aq-tip-anchor">
+                      <span class="size-h3 color-highlight" style="display:block">{{ $pressure }} hPa <span class="{{ if eq $trend "·" }}color-subdue{{ else }}color-highlight{{ end }}">{{ $trend }}</span></span>
+                      <span class="size-h6" style="display:block">PRESSURE</span>
+                      <span class="aq-tip aq-tip-right" role="tooltip">
+                        <span class="aq-tip-line">Barometric pressure • average ≈ 1013 hPa • high ≈ 1020+ settled, low &lt;1000 stormy</span>
+                        <span class="aq-tip-line">Rising = clearing • falling = worsening</span>
+                      </span>
+                    </button>
+
+                  </div>
+                </div>
+              </div>
+              {{ end }}
+
+
+
+
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Conversations
+            cache: 4h
+            url: "http://glance-reddit-helper:8789/api/news"
+            template: |
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">{{ $err }}</div>
+              {{ else }}
+                {{ $upd := .JSON.String "updated" }}
+                {{ $total := .JSON.String "total" }}
+                {{ if eq $total "0" }}
+                  <div class="color-subdue padding-block-5">No interesting stories today — check back later</div>
+                {{ else }}
+                <div class="size-h6 color-subdue" style="margin-bottom:10px;">{{ $total }} stories · refreshed {{ $upd }}</div>
+                {{ range $f := .JSON.Array "featured" }}
+                  {{ $sub := $f.String "subreddit" }}
+                  {{ $title := $f.String "title" }}
+                  {{ $summary := $f.String "summary" }}
+                  {{ $score := $f.String "score" }}
+                  {{ $comments := $f.String "comments" }}
+                  {{ $author := $f.String "author" }}
+                  {{ $age := $f.String "age" }}
+                  {{ $url := $f.String "url" }}
+                  {{ $flair := $f.String "flair" }}
+                  {{ $awards := $f.String "awards" }}
+                  <div class="widget-content-frame" style="padding:12px;margin-bottom:10px;">
+                    <div class="size-h6 color-subdue" style="margin-bottom:4px;">r/{{ $sub }}{{ if $flair }} · <span class="color-highlight">{{ $flair }}</span>{{ end }} · {{ $age }}</div>
+                    <a class="size-h3 color-primary-if-not-visited" href="{{ $url }}">{{ $title }}</a>
+                    {{ if $summary }}<div class="size-h6" style="margin-top:6px;line-height:1.5;">{{ $summary }}</div>{{ end }}
+                    <div class="size-h6 color-subdue" style="margin-top:8px;">▲ {{ $score }} · 💬 {{ $comments }}{{ if ne $awards "0" }} · 🏆 {{ $awards }}{{ end }} · u/{{ $author }}</div>
+                  </div>
+                {{ end }}
+                {{ range $g := .JSON.Array "groups" }}
+                  {{ $gsub := $g.String "subreddit" }}
+                  {{ $gcount := $g.String "count" }}
+                  <div class="size-h5 color-highlight" style="margin-block:14px 4px;">r/{{ $gsub }}</div>
+                  {{ if eq $gcount "0" }}
+                    <div class="size-h6 color-subdue">quiet today</div>
+                  {{ else }}
+                  {{ range $s := $g.Array "stories" }}
+                    {{ $stitle := $s.String "title" }}
+                    {{ $ssummary := $s.String "summary" }}
+                    {{ $sscore := $s.String "score" }}
+                    {{ $scomments := $s.String "comments" }}
+                    {{ $sauthor := $s.String "author" }}
+                    {{ $sage := $s.String "age" }}
+                    {{ $surl := $s.String "url" }}
+                    <div style="display:flex;gap:12px;padding-block:7px;border-bottom:1px solid var(--color-text-subdue);">
+                      <div class="size-h3 color-positive" style="min-width:52px;text-align:right;flex:none;">{{ $sscore }}</div>
+                      <div style="flex:1;min-width:0;">
+                        <a class="size-h5 color-primary-if-not-visited" href="{{ $surl }}">{{ $stitle }}</a>
+                        {{ if $ssummary }}<div class="size-h6 color-subdue" style="margin-top:2px;line-height:1.45;">{{ $ssummary }}</div>{{ end }}
+                        <div class="size-h6 color-subdue" style="margin-top:2px;">💬 {{ $scomments }} · u/{{ $sauthor }} · {{ $sage }}</div>
+                      </div>
+                    </div>
+                  {{ end }}
+                  {{ end }}
+                {{ end }}
+                {{ end }}
+              {{ end }}
+
+  - name: Services
+    columns:
+      - size: small
+        widgets:
+          - type: server-stats
+            servers:
+              - type: local
+                name: docker-host
+                hide-mountpoints-by-default: true
+                mountpoints:
+                  "/hostfs":
+                    name: Root
+                  "/mnt/media":
+                    name: Media
+
+          - type: bookmarks
+            title: Quick Links
+            groups:
+              - title: Media
+                color: 120 40 40
+                links:
+                  - title: Photos
+                    url: https://photos.example.com
+                  - title: Shelf
+                    url: https://shelf.example.com
+                  - title: Radio
+                    url: https://radio.example.com
+                  - title: Books
+                    url: https://books.example.com
+                  - title: qBittorrent
+                    url: https://qbt.example.com
+              - title: Core
+                color: 220 40 40
+                links:
+                  - title: Matrix
+                    url: https://chat.example.com
+                  - title: Vaultwarden
+                    url: https://vw.example.com
+                  - title: Pocket ID
+                    url: https://id.example.com
+                  - title: ntfy
+                    url: https://ntfy.example.com
+                  - title: Search
+                    url: https://search.example.com
+              - title: Ops
+                color: 30 60 40
+                links:
+                  - title: Godoxy
+                    url: https://godoxy.example.com
+                  - title: Dozzle
+                    url: https://dozzle.example.com
+                  - title: Beszel
+                    url: https://beszel.example.com
+                  - title: Dockhand
+                    url: https://dockhand.example.com
+                  - title: CrowdSec
+                    url: https://crowdsec.example.com
+                  - title: Backups
+                    url: https://backup.example.com
+
+
+      - size: full
+        widgets:
+          - type: docker-containers
+            title: Services
+            hide-by-default: true
+            format-container-names: false
+            containers:
+              godoxy-proxy:
+                name: Godoxy
+                url: https://godoxy.example.com
+                icon: si:traefikproxy
+                hide: false
+              pocket-id:
+                name: Pocket ID
+                url: https://id.example.com
+                icon: si:keycloak
+                hide: false
+              beszel:
+                name: Beszel
+                url: https://beszel.example.com
+                icon: si:zabbix
+                hide: false
+              dozzle:
+                name: Dozzle
+                url: https://dozzle.example.com
+                icon: si:docker
+                hide: false
+              dockhand:
+                name: Dockhand
+                url: https://dockhand.example.com
+                icon: si:docker
+                hide: false
+              immich-server:
+                name: Immich
+                url: https://photos.example.com
+                icon: si:immich
+                hide: false
+              karakeep-web:
+                name: Karakeep
+                url: https://karakeep.example.com
+                icon: si:pocketbase
+                hide: false
+              mealie:
+                name: Mealie
+                url: https://mealie.example.com
+                icon: si:chef
+                hide: false
+              audiobookshelf:
+                name: Audiobookshelf
+                url: https://shelf.example.com
+                icon: si:audible
+                hide: false
+              searxng:
+                name: SearXNG
+                url: https://search.example.com
+                icon: si:searxng
+                hide: false
+              vaultwarden:
+                name: Vaultwarden
+                url: https://vw.example.com
+                icon: si:bitwarden
+                hide: false
+              matrix-synapse:
+                name: Matrix
+                url: https://matrix.example.com
+                icon: si:matrix
+                hide: false
+              ntfy:
+                name: ntfy
+                url: https://ntfy.example.com
+                icon: si:pushbullet
+                hide: false
+              umami:
+                name: Umami
+                url: https://umami.example.com
+                icon: si:umami
+                hide: false
+              monica-app:
+                name: Monica
+                url: https://monica.example.com
+                icon: si:monica
+                hide: false
+              sparkyfitness-frontend:
+                name: SparkyFitness
+                url: https://fit.example.com
+                icon: si:fitbit
+                hide: false
+              actualbudget:
+                name: Actual Budget
+                url: https://budget.example.com
+                icon: si:actualbudget
+                hide: false
+              filebrowser:
+                name: File Browser
+                url: https://files.example.com
+                icon: si:files
+                hide: false
+              medikeep-app:
+                name: MediKeep
+                url: https://medikeep.example.com
+                icon: si:healthchecks
+                hide: false
+              pricebuddy-app:
+                name: PriceBuddy
+                url: https://prices.example.com
+                icon: si:pricehike
+                hide: false
+              zerobyte:
+                name: ZeroByte
+                url: https://backup.example.com
+                icon: si:backblaze
+                hide: false
+              bentopdf:
+                name: BenToPDF
+                url: https://pdf.example.com
+                icon: si:pdfl
+                hide: false
+              shelfmark:
+                name: Shelfmark
+                url: https://books.example.com
+                icon: si:openlibrary
+                hide: false
+              silverbullet:
+                name: Brain
+                url: https://brain.example.com
+                icon: si:obsidian
+                hide: false
+              papra:
+                name: Papra
+                url: https://papra.example.com
+                icon: si:paperlessngx
+                hide: false
+              learn:
+                name: Learn
+                url: https://learn.example.com
+                icon: si:googleclassroom
+                hide: false
+              bg3dash:
+                name: BG3 Dash
+                url: https://bg3.example.com
+                icon: si:gamedeveloper
+                hide: false
+              qbittorrent:
+                name: qBittorrent
+                url: https://qbt.example.com
+                icon: si:qbittorrent
+                hide: false
+              prowlarr:
+                name: Prowlarr
+                url: https://prowlarr.example.com
+                icon: si:lidarr
+                hide: false
+              crowdsec-engine:
+                name: CrowdSec
+                url: https://crowdsec.example.com
+                icon: si:crowdstrike
+                hide: false
+              firecrawl-api:
+                name: Firecrawl
+                url: https://firecrawl.example.com
+                icon: si:firefox
+                hide: false
+              bookorbit-app:
+                name: BookOrbit
+                url: https://orbit.example.com
+                icon: si:openlibrary
+                hide: false
+
+      - size: small
+        widgets:
+          - type: monitor
+            title: Service Health
+            cache: 1m
+            style: compact
+            sites:
+              - title: Immich
+                url: https://photos.example.com
+                check-url: http://immich-server:2283
+              - title: Karakeep
+                url: https://karakeep.example.com
+                check-url: http://karakeep-web:3000
+              - title: Mealie
+                url: https://mealie.example.com
+                check-url: http://mealie:9000
+              - title: Audiobookshelf
+                url: https://shelf.example.com
+                check-url: http://audiobookshelf:80
+              - title: SearXNG
+                url: https://search.example.com
+                check-url: http://searxng:8080
+              - title: Vaultwarden
+                url: https://vw.example.com
+                check-url: http://vaultwarden:80
+              - title: Matrix
+                url: https://matrix.example.com
+                check-url: http://matrix-synapse:8008
+              - title: ntfy
+                url: https://ntfy.example.com
+                check-url: http://ntfy:80
+              - title: Dozzle
+                url: https://dozzle.example.com
+                check-url: http://dozzle:8080
+              - title: Umami
+                url: https://umami.example.com
+                check-url: http://umami:3000
+              - title: Monica
+                url: https://monica.example.com
+                check-url: http://monicaclassic-app:80
+              - title: Actual Budget
+                url: https://budget.example.com
+                check-url: http://actualbudget:5006
+              - title: File Browser
+                url: https://files.example.com
+                check-url: http://filebrowser:80
+              - title: Pocket ID
+                url: https://id.example.com
+                check-url: http://pocket-id:1411
+  - name: Media
+    columns:
+      - size: full
+        widgets:
+          - type: videos
+            title: YouTube
+            channels:
+              - UC9x0AN7BWHpCDHSm9NiJFJQ   # NetworkChuck
+              - UCswG6FSbgZjbWtdf_hMLaow   # mattpocockuk
+              - UClHVl2N3jPEbkNJVx-ItQIQ   # HealthyGamerGG
+              - UCKNuT3qY154cbAfbqLJzr8A   # jollyrogerhq
+              - UC17vdVOZBVxTSDcldUBBlRg   # BudgetBytesBlog
+              - UCrVLgIniVg6jW38uVqDRIiQ   # EverythingSmartHome
+              - UCjSEJkpGbcZhvo0lr-44X_w   # TechHut
+            limit: 12
+            style: horizontal-cards
+            collapse-after: 6
+
+
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Trending News (Mastodon)
+            cache: 3h
+            url: "https://${MASTODON_URL}/api/v1/trends/links"
+            template: |
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range .JSON.Array "" }}
+                  <li>
+                    <a class="size-title-dynamic color-primary-if-not-visited" href="{{ .String "url" }}">{{ .String "title" }}</a>
+                    <ul class="list-horizontal-text">
+                      <li>
+                        {{ .String "provider_name" }}
+                        {{ if and (.String "author_url") (.String "author_name") }}
+                          - <a class="visited-indicator" href="{{ .String "author_url" }}">{{ .String "author_name" }}</a>
+                        {{ end }}
+                      </li>
+                      <li>
+                        {{ .String "description" }}
+                      </li>
+                    </ul>
+                  </li>
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Trending News (Bluesky)
+            cache: 30m
+            url: "https://public.api.bsky.app/xrpc/app.bsky.feed.getFeed?feed=at://did:plc:kkf4naxqmweop7dv4l2iqqf5/app.bsky.feed.generator/news-2-0"
+            template: |
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="5">
+                {{ range .JSON.Array "feed" }}
+                  {{ if .String "post.embed.external.title" }}
+                    <li>
+                      <a class="size-title-dynamic color-primary-if-not-visited" href="{{ .String "post.embed.external.uri" }}">{{ .String "post.embed.external.title" }}</a>
+                      <ul class="list-horizontal-text">
+                        <li>{{ .String "post.author.displayName" }} <a class="visited-indicator" href="https://bsky.app/profile/{{ .String "post.author.did" }}"> @{{ .String "post.author.handle" }}</a></li>
+                        <li>{{ .String "post.record.text" }}</li>
+                      </ul>
+                    </li>
+                  {{ end }}
+                {{ end }}
+              </ul>
+
+          - type: custom-api
+            title: Trending Repositories
+            cache: 24h
+            url: "https://api.ossinsight.io/v1/trends/repos/?period=${PERIOD}&language=${LANGUAGE}"
+            template: |
+              <ul class="list list-gap-10 collapsible-container" data-collapse-after="3">
+                {{ range .JSON.Array "data.rows" }}
+                  <li>
+                    <a class="color-primary-if-not-visited" href="https://github.com/{{ .String "repo_name" }}">{{ .String "repo_name" }}</a>
+                    <ul class="list-horizontal-text">
+                      <li class="color-highlight">{{ .String "primary_language" }}</li>
+                      <li>⭐ {{ .String "stars" }} · 🍴 {{ .String "forks" }} · 🔀 {{ .String "pull_requests" }}</li>
+                      <li class="color-subdue" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ .String "description" }}</li>
+                    </ul>
+                  </li>
+                {{ end }}
+              </ul>
+
+      - size: small
+        widgets:
+          - type: hacker-news
+            title: Hacker News
+            limit: 8
+            collapse-after: 4
+  - name: MTG
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Commander of the Day
+            cache: 1h
+            url: http://glance-mtg-helper:8791/api/commander
+            template: |
+              <style>
+                .mtg-cmd{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+                .mtg-cmd img{width:100%;max-width:320px;border-radius:8px;border:1px solid var(--color-text-subdue)}
+                .mtg-dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--color-text-subdue);flex:none;vertical-align:middle}
+              </style>
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">Commander feed unavailable — check helper</div>
+              {{ else }}
+                <div class="mtg-cmd">
+                  {{ if .JSON.String "image" }}<img src="{{ .JSON.String "image" }}" alt="{{ .JSON.String "name" }}" loading="lazy" />{{ end }}
+                  <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                      <a class="size-h2 color-highlight" href="{{ .JSON.String "scryfall_uri" }}" target="_blank" rel="noopener" style="text-decoration:none;overflow-wrap:break-word;">{{ .JSON.String "name" }}</a>
+                      {{ range .JSON.Array "color_identity" }}
+                        <span class="mtg-dot" title="{{ .String "code" }}" style="background:{{ .String "color" }};"></span>
+                      {{ end }}
+                    </div>
+                    {{ if .JSON.String "mana_cost" }}<div class="size-h4" style="margin-top:4px;letter-spacing:.5px;">{{ .JSON.String "mana_cost" }}</div>{{ end }}
+                    <div class="size-h6 color-subdue" style="margin-top:6px;">{{ .JSON.String "type_line" }}</div>
+                    <div class="size-h6 color-subdue">{{ .JSON.String "set_name" }} · {{ .JSON.String "rarity" }}</div>
+                  </div>
+                </div>
+              {{ end }}
+          - type: custom-api
+            title: Draft Calendar
+            cache: 12h
+            url: http://glance-mtg-helper:8791/api/schedule
+            template: |
+              <style>
+                .mtg-row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--color-text-subdue);line-height:1.35}
+                .mtg-row:last-child{border-bottom:none}
+                .mtg-name{flex:1;min-width:0;font-weight:600;color:var(--color-text);font-size:12px;line-height:1.35;max-height:2.4em;overflow-wrap:anywhere;white-space:normal}
+                .mtg-meta{flex:none;white-space:nowrap;font-size:11px;color:var(--color-highlight)}
+                .mtg-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-right:5px}
+                .mtg-dot-premier{background:#b8bb26}
+                .mtg-dot-quick{background:#2fa1d6}
+              </style>
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">Arena schedule unavailable</div>
+              {{ else }}
+                {{ $events := .JSON.Array "events" }}
+                {{ range $events }}
+                    {{ $live := .String "live" }}
+                    {{ $type := .String "draft_type" }}
+                    {{ $daysLeft := .Int "days_left" }}
+                    <div class="mtg-row{{ if eq $type "Premier" }} mtg-row-premier{{ end }}{{ if eq $type "Quick" }} mtg-row-quick{{ end }}">
+                      <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                        {{ if eq $type "Premier" }}<span class="mtg-dot mtg-dot-premier"></span>{{ end }}
+                        {{ if eq $type "Quick" }}<span class="mtg-dot mtg-dot-quick"></span>{{ end }}
+                        <div class="mtg-name">{{ $type }}: {{ .String "name_short" }}</div>
+                      </div>
+                      <div class="mtg-meta">
+                        {{ if eq $live "true" }}
+                          {{ if le $daysLeft 3 }}<span style="color:#fb4934;font-weight:700;">{{ $daysLeft }} {{ if eq $daysLeft 1 }}day{{ else }}days{{ end }}</span>{{ else }}· {{ $daysLeft }} {{ if eq $daysLeft 1 }}day{{ else }}days{{ end }}{{ end }}
+                        {{ else }}
+                          {{ .String "start_disp" }}–{{ .String "end_disp" }}
+                        {{ end }}
+                      </div>
+                    </div>
+                {{ end }}
+              {{ end }}
+          - type: custom-api
+            title: Set Calendar
+            cache: 6h
+            url: http://glance-mtg-helper:8791/api/sets
+            template: |
+              <style>
+                .mtg-cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--color-text-subdue);line-height:1.35}
+                .mtg-cal-row:first-child{border-top:1px solid var(--color-text-subdue)}
+                .mtg-cal-row:last-child{border-bottom:none}
+                .mtg-cal-name{flex:1;min-width:0;font-weight:600;color:var(--color-text);font-size:12px;line-height:1.35;max-height:2.6em;overflow-wrap:anywhere;white-space:normal}
+                .mtg-cal-meta{flex:none;white-space:nowrap;font-size:11px;color:var(--color-highlight);text-align:right}
+                .mtg-badge{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--color-text-subdue);border-radius:4px;font-size:10px;letter-spacing:.6px;text-transform:uppercase;flex:none}
+                .mtg-badge-pos{border-color:rgba(184,187,38,.55);color:#b8bb26}
+                .mtg-badge-live{border-color:rgba(184,187,38,.9);color:#b8bb26;font-weight:700}
+                .mtg-badge-active{border-color:rgba(251,73,52,.85);color:#fb4934;font-weight:700;box-shadow:0 0 0 1px rgba(251,73,52,.25)}
+                .mtg-section{font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin:10px 0 6px;color:var(--color-text-subdue)}
+                .mtg-section:first-of-type{margin-top:0}
+              </style>
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">Set feed unavailable — check helper</div>
+              {{ else }}
+                {{ $an := .JSON.String "active.name" }}
+                {{ $ad := .JSON.Int "active_days_until" }}
+                {{ if $an }}
+                <div class="mtg-section">Active Set</div>
+                <div class="mtg-cal-row">
+                  <div class="mtg-cal-name">{{ $an }}</div>
+                  <div class="mtg-cal-meta">
+                    <span class="mtg-badge mtg-badge-active">{{ if le $ad 0 }}out now{{ else if eq $ad 1 }}live{{ else }}in {{ $ad }}d{{ end }}</span>
+                    <div class="size-h6 color-subdue" style="margin-top:3px;">{{ .JSON.String "active.released_at" }} · {{ .JSON.String "active.set_type" }}</div>
+                  </div>
+                </div>
+                {{ end }}
+
+                {{ $up := .JSON.Array "upcoming" }}
+                {{ if gt (len $up) 0 }}
+                  <div class="mtg-section">Upcoming Sets</div>
+                  {{ range $up }}
+                    {{ $d := .Int "days_until" }}
+                    <div class="mtg-cal-row">
+                      <div class="mtg-cal-name">{{ .String "name" }}</div>
+                      <div class="mtg-cal-meta">
+                        <span class="mtg-badge mtg-badge-live">{{ if eq $d 1 }}tomorrow{{ else }}in {{ $d }}d{{ end }}</span>
+                        <div class="size-h6 color-subdue" style="margin-top:3px;">{{ .String "released_at" }} · {{ .String "set_type" }}</div>
+                      </div>
+                    </div>
+                  {{ end }}
+                {{ end }}
+              {{ end }}
+      - size: full
+        widgets:
+          - type: custom-api
+            title: Reddit · r/magicTCG + r/EDH
+            cache: 15m
+            url: "http://glance-mtg-helper:8791/api/reddit?subs=magicTCG,EDH"
+            template: |
+              {{ $err := .JSON.String "error" }}
+              {{ if $err }}
+                <div class="color-negative">Reddit feed unavailable — check helper</div>
+              {{ else }}
+                {{ range .JSON.Array "groups" }}
+                  <div class="size-h6" style="font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin:10px 0 6px;color:var(--color-text-subdue);">r/{{ .String "subreddit" }}</div>
+                  <ul class="list list-gap-10">
+                    {{ range .Array "posts" }}
+                      <li class="widget-content-frame" style="padding:12px;">
+                        <a class="size-h4 color-primary-if-not-visited" href="{{ .String "url" }}" target="_blank" rel="noopener" style="text-decoration:none;overflow-wrap:break-word;">{{ .String "title" }}</a>
+                        <div class="size-h6 color-subdue" style="margin-top:3px;">{{ .String "age" }}</div>
+                      </li>
+                    {{ end }}
+                  </ul>
+                {{ end }}
+              {{ end }}
+  - name: Work
+    columns:
+      - size: full
+        widgets:
+          - type: custom-api
+            title: From My Window
+            cache: 10s
+            url: http://glance-aircraft-helper-work:8792/api/aircraft
+            template: |
+              {{ $acCount := .JSON.Int "count" }}
+              {{ $acErr := .JSON.String "error" }}
+              <style>
+                .fwm-anchor{position:relative;cursor:help;display:block;width:100%;height:auto;min-height:0;text-align:left;background:none;border:none;border-bottom:1px dotted var(--color-text-subdue);padding:0;margin:0;line-height:1.3;font:inherit;color:inherit;text-transform:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+                .fwm-tip{position:absolute;bottom:calc(100% + 8px);left:0;z-index:999;padding:6px 10px;border-radius:6px;background:#141414;color:#e6e6e6;font-size:12px;line-height:1.45;font-weight:500;letter-spacing:.2px;box-shadow:0 4px 14px rgba(0,0,0,.55);opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease;white-space:normal;width:max-content;max-width:300px;text-align:left}
+                .fwm-tip-r{left:auto;right:0}
+                .fwm-tip-line{display:block;white-space:normal}
+                @media (hover: hover){.fwm-anchor:hover .fwm-tip,.fwm-anchor:focus-visible .fwm-tip{opacity:1;transform:translateY(0)}}
+                @media (hover: none){.fwm-anchor:active .fwm-tip{opacity:1;transform:translateY(0)}}
+                .fwm-plane{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+                .fwm-name{letter-spacing:.3px;text-transform:uppercase;line-height:1.35;min-width:0;overflow-wrap:break-word}
+                .fwm-name-inline{display:inline-block;width:auto;flex:0 1 auto}
+                .fwm-swatches{display:inline-flex;gap:5px;flex:none}
+                .fwm-swatch{width:1em;height:1em;border-radius:4px;box-sizing:border-box}
+                .fwm-meta{flex:none;padding-top:2px}
+                .fwm-badge{display:inline-block;margin-left:6px;padding:1px 6px;border:1px solid var(--color-text-subdue);border-radius:4px;font-size:10px;letter-spacing:.6px;text-transform:uppercase;vertical-align:middle}
+                .fwm-badge-pos{border-color:rgba(184,187,38,.55);color:#b8bb26}
+                .fwm-badge-neg{border-color:rgba(251,73,52,.55);color:#fb4934}
+                .fwm-badge-muted{border-color:var(--color-text-subdue);color:var(--color-text-subdue)}
+                .fwm-stale{opacity:.55}
+                .fwm-feed{padding:10px 12px;border:1px solid;border-radius:6px}
+                .fwm-section{font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin:14px 0 6px;color:var(--color-text-subdue)}
+                .fwm-section:first-of-type{margin-top:0}
+              </style>
+              {{ $heliCount := .JSON.Int "heli_count" }}
+              {{ if and (eq $acErr "") (gt $heliCount 0) }}
+              <div class="size-h6 fwm-section">HELICOPTERS</div>
+              <ul class="list list-gap-10">
+                {{ range $a := .JSON.Array "helicopters" }}
+                  <li class="widget-content-frame{{ if eq ($a.String "stale") "true" }} fwm-stale{{ end }}" style="padding:12px;">
+                    {{ if $a.String "icao24" }}<a href="https://globe.airplanes.live/?icao={{ $a.String "icao24" }}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block;">{{ end }}
+                    <div class="fwm-plane">
+                      <span class="size-h4" aria-hidden="true">🚁</span>
+                      <button type="button" class="size-h4 fwm-name fwm-anchor fwm-name-inline">{{ $a.String "livery.name" }}{{ if $a.String "desc" }}
+                        <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "desc" }}</span>{{ if $a.String "operator" }}<span class="fwm-tip-line">{{ $a.String "operator" }}</span>{{ end }}</span>{{ end }}
+                      </button>
+                      <span class="fwm-swatches" aria-hidden="true">
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.primary" }};border:1px solid {{ $a.String "livery.primary" }}"></span>
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.accent" }};border:1px solid {{ $a.String "livery.accent" }}"></span>
+                      </span>
+                    </div>
+                    <div class="size-h6 color-subdue fwm-meta" style="white-space:nowrap;margin-top:2px;">{{ $a.String "meta_reg" }}{{ if $a.String "type" }} · {{ $a.String "type" }}{{ end }}{{ if $a.String "year" }} · {{ $a.String "year" }}{{ end }}</div>
+                    <div class="size-h3 color-primary" style="margin-block:2px 6px;line-height:1.3;overflow-wrap:break-word;">{{ if $a.String "dest" }}{{ if $a.String "origin" }}{{ $a.String "origin" }} → {{ end }}{{ $a.String "dest" }}{{ else }}{{ $a.String "desc" }}{{ end }}{{ if $a.String "phase" }} <span class="fwm-badge fwm-badge-muted">{{ $a.String "phase" }}</span>{{ end }}</div>
+                    {{ if $a.String "icao24" }}</a>{{ end }}
+                    <div style="border-bottom:1px solid;margin-block:8px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;user-select:none;-webkit-user-select:none;">
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "alt_ft" }}ft{{ if $a.String "tip_altitude" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_altitude" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ALTITUDE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "speed_kt" }}{{ $a.String "speed_kt" }}kt{{ else }}—{{ end }}{{ if $a.String "tip_speed" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_speed" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">SPEED</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "vert_disp" }}{{ $a.String "vert_disp" }}{{ else }}—{{ end }}{{ if $a.String "tip_vertical" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_vertical" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">VERTICAL</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "elevation" }}°{{ if $a.String "tip_elevation" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_elevation" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ELEVATION</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "dist_km" }}km{{ if $a.String "tip_distance" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_distance" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">DISTANCE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "bearing_disp" }}{{ if $a.String "tip_bearing" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_bearing" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">BEARING</div>
+                      </div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+              {{ end }}
+              <div class="size-h6 fwm-section">PLANES</div>
+              {{ if $acErr }}
+                <div class="color-negative fwm-feed">Aircraft feed unavailable — check helper</div>
+              {{ else if eq $acCount 0 }}
+                <div class="color-subdue padding-block-5">No planes in view right now</div>
+              {{ else }}
+              <ul class="list list-gap-10">
+                {{ range $a := .JSON.Array "aircraft" }}
+                  <li class="widget-content-frame{{ if eq ($a.String "stale") "true" }} fwm-stale{{ end }}" style="padding:12px;">
+                    {{ if $a.String "icao24" }}<a href="https://globe.airplanes.live/?icao={{ $a.String "icao24" }}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;display:block;">{{ end }}
+                    <div class="fwm-plane">
+                      <span class="size-h4 fwm-name">{{ $a.String "livery.name" }}</span>
+                      <span class="fwm-swatches" aria-hidden="true">
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.primary" }};border:1px solid {{ $a.String "livery.primary" }}"></span>
+                        <span class="fwm-swatch" style="background:{{ $a.String "livery.accent" }};border:1px solid {{ $a.String "livery.accent" }}"></span>
+                      </span>
+                    </div>
+                    <div class="size-h6 color-subdue fwm-meta" style="white-space:nowrap;margin-top:2px;">{{ $a.String "meta_reg" }}{{ if $a.String "type" }} · {{ $a.String "type" }}{{ end }}{{ if $a.String "year" }} · {{ $a.String "year" }}{{ end }}</div>
+                    <div class="size-h3 color-primary" style="margin-block:2px 6px;line-height:1.3;overflow-wrap:break-word;">{{ if $a.String "dest" }}{{ if $a.String "origin" }}{{ $a.String "origin" }} → {{ end }}{{ $a.String "dest" }}{{ else }}{{ $a.String "desc" }}{{ end }}{{ if $a.String "phase" }} <span class="fwm-badge fwm-badge-muted">{{ $a.String "phase" }}</span>{{ end }}</div>
+                    {{ if $a.String "icao24" }}</a>{{ end }}
+                    <div style="border-bottom:1px solid;margin-block:8px;"></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;user-select:none;-webkit-user-select:none;">
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "alt_ft" }}ft{{ if $a.String "tip_altitude" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_altitude" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ALTITUDE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "speed_kt" }}{{ $a.String "speed_kt" }}kt{{ else }}—{{ end }}{{ if $a.String "tip_speed" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_speed" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">SPEED</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ if $a.String "vert_disp" }}{{ $a.String "vert_disp" }}{{ else }}—{{ end }}{{ if $a.String "tip_vertical" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_vertical" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">VERTICAL</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "elevation" }}°{{ if $a.String "tip_elevation" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_elevation" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">ELEVATION</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "dist_km" }}km{{ if $a.String "tip_distance" }}
+                          <span class="fwm-tip" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_distance" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">DISTANCE</div>
+                      </div>
+                      <div>
+                        <button type="button" class="size-h3 color-highlight fwm-anchor">{{ $a.String "bearing_disp" }}{{ if $a.String "tip_bearing" }}
+                          <span class="fwm-tip fwm-tip-r" role="tooltip"><span class="fwm-tip-line">{{ $a.String "tip_bearing" }}</span></span>{{ end }}
+                        </button>
+                        <div class="size-h6">BEARING</div>
+                      </div>
+                    </div>
+                  </li>
+                {{ end }}
+              </ul>
+              {{ end }}

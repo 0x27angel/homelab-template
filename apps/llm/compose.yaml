@@ -1,0 +1,71 @@
+services:
+  llm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ik-llama-cpp:local
+    container_name: llm
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    mem_limit: 6g
+    memswap_limit: 6g
+    tmpfs:
+    - /tmp
+    cap_drop:
+    - ALL
+    cap_add:
+    - IPC_LOCK
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - /mnt/media/system/llm/models:/models:ro
+    command:
+    - -m
+    - /models/Qwen3.5-4B-Q4_K_M.gguf
+    - --alias
+    - local
+    - --host
+    - 0.0.0.0
+    - --port
+    - '8080'
+    - --threads
+    - '6'
+    - --threads-batch
+    - ${THREADS_BATCH:-12}
+    - --ctx-size
+    - ${CTX_SIZE:-32768}
+    - --batch-size
+    - ${BATCH_SIZE:-1024}
+    - --ubatch-size
+    - ${UBATCH_SIZE:-512}
+    - --numa
+    - numactl
+    - --mlock
+    - --cache-type-k
+    - q8_0
+    - --cache-type-v
+    - q8_0
+    - --reasoning-format
+    - deepseek
+    ports:
+    - 127.0.0.1:18081:8080
+    labels:
+      proxy.exclude: 'true'
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -sf
+      - http://localhost:8080/
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - llm
+    - all
+

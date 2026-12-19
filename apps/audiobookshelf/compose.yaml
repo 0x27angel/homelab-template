@@ -1,0 +1,37 @@
+services:
+  audiobookshelf:
+    image: ghcr.io/advplyr/audiobookshelf:latest@sha256:180acad33d69c99ed208676465d8edcb268fa46967735579a7810859885b1a8e
+    container_name: audiobookshelf
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    tmpfs:
+    - /tmp
+    cap_drop:
+    - ALL
+    environment:
+    - TZ=${TZ}
+    volumes:
+    - /mnt/media/audiobooks:/abooks
+    - /mnt/media/books:/books
+    - /mnt/media/podcasts:/podcasts
+    - /mnt/media/torrents:/torrents
+    - ${DOCKER_DATA_DIR}/audiobookshelf/config:/config
+    - ${DOCKER_DATA_DIR}/audiobookshelf/metadata:/metadata
+    labels:
+      proxy.aliases: ${AUDIOBOOKSHELF_HOSTNAME:-shelf.${DOMAIN}}
+      proxy.#1: "port: 80\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000007\" data-domains=\"shelf.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Audiobookshelf\n  icon: '@selfhst/audiobookshelf.svg'\n  description: Audiobooks & podcast library\n  category: Media\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:80/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - audiobookshelf
+    - all
+

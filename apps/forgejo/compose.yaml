@@ -1,0 +1,75 @@
+services:
+  forgejo-db:
+    container_name: forgejo-db
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    user: 70:70
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      POSTGRES_DB: forgejo
+      POSTGRES_USER: forgejo
+    volumes:
+    - ${DOCKER_DATA_DIR}/forgejo/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U forgejo
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - forgejo
+    - all
+  forgejo-app:
+    container_name: forgejo
+    image: codeberg.org/forgejo/forgejo:16@sha256:c0fddfc04075e4198cc8e075fe6a1182984a5a7d5951c3a3c39b7fba2f10fbce
+    restart: unless-stopped
+    init: true
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      FORGEJO__server__ROOT_URL: https://${FORGEJO_HOSTNAME:-git.${DOMAIN}}/
+      FORGEJO__server__DOMAIN: ${FORGEJO_HOSTNAME:-git.${DOMAIN}}
+      FORGEJO__server__SSH_DOMAIN: ${FORGEJO_HOSTNAME:-git.${DOMAIN}}
+      FORGEJO__server__SSH_PORT: 2222
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: forgejo-db:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__service__DISABLE_REGISTRATION: 'true'
+      FORGEJO__service__ENABLE_INTERNAL_SIGNIN: 'false'
+      FORGEJO__security__INSTALL_LOCK: 'true'
+      FORGEJO__log__LEVEL: Info
+    volumes:
+    - ${DOCKER_DATA_DIR}/forgejo/data:/data
+    ports:
+    - 127.0.0.1:2222:22
+    - 127.0.0.1:3000:3000
+    depends_on:
+      forgejo-db:
+        condition: service_healthy
+    labels:
+      proxy.aliases: ${FORGEJO_HOSTNAME:-git.${DOMAIN}}
+      proxy.#1: "port: 3000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000012\" data-domains=\"git.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Git Forge\n  icon: '@selfhst/forgejo.svg'\n  description: Self-hosted git forge\n  category: Dev\n"
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -qO-
+      - http://127.0.0.1:3000/api/healthz
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - forgejo
+    - all
+

@@ -1,0 +1,54 @@
+# Reference configuration for the zigbee2mqtt stack.
+#
+# The LIVE config is `docker/data/zigbee2mqtt/configuration.yaml` (untracked):
+# zigbee2mqtt rewrites it at runtime, replacing GENERATE with the real
+# pan_id / network_key / ext_pan_id — and the network key must not land in git.
+# Keep this file in sync when the live config changes intentionally.
+#
+# mqtt.user / mqtt.password are NOT here: they are injected from .sops.env as
+# ZIGBEE2MQTT_CONFIG_MQTT_USER / ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD.
+version: 5
+
+mqtt:
+  base_topic: zigbee2mqtt
+  # Point this at your MQTT broker (for example a Mosquitto add-on).
+  server: mqtt://mqtt.example.internal:1883
+  keepalive: 60
+  reject_unauthorized: true
+
+serial:
+  port: /dev/ttyUSB0
+  adapter: zstack
+  baudrate: 115200
+  rtscts: false
+
+# CHANNEL — keep to a ZLL channel (11/15/20/25). IKEA devices (KAJPLATS, VARMBLIXT)
+# associate on 26 but then fail the ZHA/z2m interview ("can not get node descriptor"
+# / "can not get active endpoints"). Measured here on 2026-09-16:
+#   26 -> association OK, interview always failed
+#   20 -> no association at all (noisy here)
+#   25 -> works (Hue bridge also uses 25 — coexists; revisit if throughput matters)
+advanced:
+  channel: 25
+  pan_id: GENERATE
+  network_key: GENERATE
+  ext_pan_id: GENERATE
+  log_level: info
+  log_output:
+    - console
+  # 20 dBm was needed for the first device to associate; drop to ~10 once the mesh
+  # has mains-powered routers and range is proven.
+  transmit_power: 20
+
+frontend:
+  enabled: true
+  port: 8080
+
+homeassistant:
+  enabled: true
+  discovery_topic: homeassistant
+
+permit_join: false
+
+devices: {}
+groups: {}

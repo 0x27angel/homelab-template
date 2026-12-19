@@ -1,0 +1,134 @@
+services:
+  pricebuddy-app:
+    image: jez500/pricebuddy:v1.1.4@sha256:7c2453c9462e1d123f4c845b199a9c0ceb3c3ef6cb43c11928b955215e6965ef
+    container_name: pricebuddy-app
+    restart: unless-stopped
+    depends_on:
+      pricebuddy-db:
+        condition: service_started
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      DB_HOST: pricebuddy-db
+      DB_USERNAME: pricebuddy
+      DB_DATABASE: pricebuddy
+      SCRAPER_BASE_URL: http://pricebuddy-scraper:3000
+      AFFILIATE_ENABLED: 'false'
+      APP_URL: https://${PRICEBUDDY_HOSTNAME:-prices.${DOMAIN}}
+      CACHE_STORE: database
+      TRUSTED_PROXIES: '*'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    volumes:
+    - ${DOCKER_DATA_DIR}/pricebuddy/storage:/app/storage
+    - ${DOCKER_DATA_DIR}/pricebuddy/storage/app_bootstrap.php:/app/bootstrap/app.php:ro
+    labels:
+      proxy.aliases: ${PRICEBUDDY_HOSTNAME:-prices.${DOMAIN}}
+      proxy.depends_on: pricebuddy-db:service_started
+      proxy.#1: "port: 80\nhomepage:\n  name: PriceBuddy\n  icon: '@walkxcode/price-buddy.svg'\n  description: Product price tracker & alerts\n  category: Productivity\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    networks:
+    - pricebuddy_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    read_only: false
+    tmpfs:
+    - /tmp
+    - /run
+    - /var/run
+    - /var/log/apache2
+    - /var/cache/apache2
+    - /var/lock/apache2
+    - /app/storage/cache
+    - /app/bootstrap/cache
+    profiles:
+    - pricebuddy
+    - all
+  pricebuddy-scraper:
+    image: jez500/seleniumbase-scrapper:v1.0.1@sha256:e3030d4545a66b40ad0e77b046a2e794efdc6c5274bbb5c80e35a61841fb8bbc
+    container_name: pricebuddy-scraper
+    restart: unless-stopped
+    user: 1000:1000
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:3000/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    networks:
+    - pricebuddy_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp
+    profiles:
+    - pricebuddy
+    - all
+  pricebuddy-db:
+    image: mysql:26.10@sha256:3819b2b23835c4a73c8b022fafc33c8095c0f81c929a8b7a84613d2fba6c52f5
+    container_name: pricebuddy-db
+    restart: unless-stopped
+    labels:
+      proxy.exclude: proxy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      MYSQL_DATABASE: pricebuddy
+      MYSQL_USER: pricebuddy
+    volumes:
+    - ${DOCKER_DATA_DIR}/pricebuddy/db:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - -h
+      - localhost
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    networks:
+    - pricebuddy_internal
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    read_only: true
+    tmpfs:
+    - /tmp
+    - /var/run/mysqld
+    profiles:
+    - pricebuddy
+    - all
+networks:
+  pricebuddy_internal:
+    driver: bridge
+

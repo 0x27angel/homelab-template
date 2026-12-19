@@ -1,0 +1,50 @@
+services:
+  lemmary:
+    image: ghcr.io/buldezir/lemmary:latest@sha256:b1a675b8cf81b23d350809e2bbf4639d0458ba4a6e9d19c8637d8e14671b639a
+    container_name: lemmary
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+    volumes:
+    - ${DOCKER_DATA_DIR}/lemmary/pb_data:/app/pb_data
+    expose:
+    - 80
+    labels:
+      proxy.aliases: ${LEMMARY_HOSTNAME:-lemmary.${DOMAIN}}
+      proxy.#1: "port: 80\nmiddlewares:\n  cidr_whitelist:\n    allow:\n    - 127.0.0.1\n    - 10.0.0.0/8\n    - 100.64.0.0/10\n    - 172.16.0.0/12\n    status_code: 403\n    message: Access denied\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Lemmary\n  icon: '@selfhst/paperless-ngx.svg'\n  description: Document storage & AI search\n  category: Home\n"
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - lemmary
+    - all
+  docling:
+    image: ghcr.io/docling-project/docling-serve-cpu:v1.38.2@sha256:7a480a1604fa3b42efeddc7db9527690d9f9bc903226136013e2bfe6b1a4dfb0
+    container_name: lemmary-docling
+    restart: unless-stopped
+    environment:
+      DOCLING_SERVE_MAX_SYNC_WAIT: '900'
+      UVICORN_WORKERS: '1'
+      DOCLING_SERVE_ENABLE_UI: 'false'
+    volumes:
+    - ${DOCKER_DATA_DIR}/lemmary/docling-models:/opt/app-root/src/.cache
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:5001/ready')"
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 180s
+    mem_limit: 4g
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+      homelab.parked: 'true'
+    profiles:
+    - lemmary
+    - all
+

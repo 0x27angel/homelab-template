@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "id": "primary-local",
+      "organizationId": "00000000-0000-4000-8000-000000000001",
+      "name": "Local disk (USB)",
+      "backend": "local",
+      "compressionMode": "auto",
+      "config": {
+        "backend": "local",
+        "path": "/mnt/backup/primary",
+        "isExistingRepository": false
+      }
+    }
+  ],
+  "volumes": [
+    {
+      "id": "media-selective",
+      "organizationId": "00000000-0000-4000-8000-000000000001",
+      "name": "Media library",
+      "backend": "directory",
+      "autoRemount": true,
+      "config": {
+        "backend": "directory",
+        "path": "/mnt/media"
+      }
+    }
+  ],
+  "_notes": {
+    "volume_model": "Three volumes. Homelab (manual UI volume, /backup/homelab) and Home directory (manual UI volume, /backup/owner-home) are DB-only records; media-selective (/mnt/media) is provisioned here. LIVE NAMES after the 2026-09-20 rename: Homelab -> \"Homelab repo + app data\"; media-selective -> \"Media library\"; Home directory -> \"Owner home\". Names are display-only - schedules, snapshots and retention key off short_id/UUID, so a rename moves nothing and re-encrypts nothing.",
+    "active_schedules": [
+      {
+        "name": "Homelab config \u00b7 nightly",
+        "shortId": "homebk01",
+        "cron": "0 2 * * *",
+        "repository": "Local disk (USB)",
+        "volume": "Homelab repo + app data (/backup/homelab)",
+        "scope": "whole tree minus /docker/data (which now has its own job); excludes unchanged plus /docker/data and /docker/data/**",
+        "retention": "7d:4w:3m"
+      },
+      {
+        "name": "App data + DB dumps \u00b7 nightly",
+        "shortId": "Mo0bV_HL",
+        "cron": "30 2 * * *",
+        "repository": "Local disk (USB)",
+        "volume": "Homelab repo + app data (/backup/homelab)",
+        "includePaths": ["docker/data"],
+        "scope": "app data + pre-backup dumps + pre-backup-secrets archives (streaming 32G kept intentionally)",
+        "retention": "7d:4w"
+      },
+      {
+        "name": "Photos + books \u00b7 Sundays",
+        "shortId": "atM925eg",
+        "cron": "0 4 * * 0",
+        "repository": "Local disk (USB)",
+        "volume": "Media library",
+        "includePaths": ["photos", "books"],
+        "retention": "4w"
+      },
+      {
+        "name": "Config + brain \u00b7 nightly",
+        "shortId": "lAwEgmKe",
+        "cron": "0 3 * * *",
+        "repository": "Offsite (Backblaze B2) (DB-managed)",
+        "volume": "Owner home (/backup/owner-home)",
+        "includePaths": [".config/sops/age", ".hermes", "homelab/nixos", "homelab/docker/compose", "homelab/docs", "homelab/docker/compose/zerobyte/scripts"],
+        "excludePatterns": ["**/docker/data/**", "**/node_modules/**", "**/.git/**", "**/cache/**", "**/__pycache__/**", "**/hermes-agent/**", "**/audio_cache/**", "**/state.db*", "**/sessions/**", "**/lsp/**", "**/backups/**", "**/venvs/**", "**/node/**", "**/profile-archives/**", "**/logs/**", "**/tmp/**"],
+        "retention": "3d:2w",
+        "mirror": "Local disk (USB)"
+      },
+      {
+        "name": "Vaultwarden vault \u00b7 nightly",
+        "shortId": "_amVNtrP",
+        "cron": "30 3 * * *",
+        "repository": "Offsite (Backblaze B2)",
+        "volume": "Homelab repo + app data (/backup/homelab)",
+        "includePaths": ["docker/data/vaultwarden"],
+        "retention": "7d:4w"
+      },
+      {
+        "name": "DB dumps \u00b7 Sundays",
+        "shortId": "3cj6m9F4",
+        "cron": "0 5 * * 0",
+        "repository": "Offsite (Backblaze B2)",
+        "volume": "Homelab repo + app data (/backup/homelab)",
+        "includePaths": ["docker/data/comet/pre-backup-dump.sql.gz", "docker/data/immich/pre-backup-dump.sql.gz", "docker/data/sparkyfitness/pre-backup-dump.sql.gz", "docker/data/hindsight/pre-backup-dump.sql.gz", "docker/data/pricebuddy/pre-backup-dump.sql.gz", "docker/data/monicaclassic/pre-backup-dump.sql.gz", "docker/data/firecrawl-nuq/pre-backup-dump.sql.gz", "docker/data/forgejo/pre-backup-dump.sql.gz", "docker/data/bookorbit/pre-backup-dump.sql.gz", "docker/data/medikeep/pre-backup-dump.sql.gz", "docker/data/umami/pre-backup-dump.sql.gz"],
+        "retention": "keepDaily:2",
+        "cost": "~552 MB per snapshot -> ~1.1 GB steady state, added to the ~3.0 GB the B2 bucket already bills"
+      }
+    ],
+    "authority": "The live backup_schedules_table / repositories_table / volumes_table in zerobyte.db is the ONLY authority on scope and schedule state. This file seeds only the two provisioned records (repository primary-local, volume media-selective) and documents intent; verify against the DB before quoting scope from here.",
+    "docker_data": "Captured by the local-only \"App data + DB dumps\" job. Database contents are protected by docker/compose/zerobyte/scripts/db-dump.sh dumps (datadirs themselves are unreadable by restic by design).",
+    "repository_model": "Only primary-local is provisioned. The B2 offsite repository is intentionally NOT in this file: it was rebuilt during setup and now lives in the Zerobyte DB only. Re-adding it here would make the startup provisioning sync create a duplicate record on every container recreate (repos are matched by provisioningId). To rebuild it declaratively instead, add the entry back AND delete the existing record first.",
+    "b2_region": "us-west-004 \u2014 verify this matches your B2 bucket region",
+    "b2_bucket": "your-b2-bucket \u2014 your own B2 bucket",
+    "total_schedules": 6
+  }
+}

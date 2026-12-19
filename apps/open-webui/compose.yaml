@@ -1,0 +1,111 @@
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.0@sha256:91698f9fdb11b70a07db780f95a1d4dd06ffdfa36a0830424bb0ff4312e12c10
+    container_name: open-webui
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      OPENAI_API_BASE_URL: https://hermes-api.${DOMAIN}/v1
+      DEFAULT_MODELS: assistant
+      ENABLE_PERSISTENT_CONFIG: 'false'
+      ENABLE_TITLE_GENERATION: 'false'
+      ENABLE_FOLLOW_UP_GENERATION: 'false'
+      ENABLE_TAGS_GENERATION: 'false'
+      ENABLE_AUTOCOMPLETE_GENERATION: 'false'
+      ENABLE_CONTEXT_COMPACTION: 'false'
+      ENABLE_OLLAMA_API: 'false'
+      ENABLE_BASE_MODELS_CACHE: 'true'
+      MODELS_CACHE_TTL: '300'
+      ENABLE_COMMUNITY_SHARING: 'false'
+      ENABLE_VERSION_UPDATE_CHECK: 'false'
+      DATABASE_USER_ACTIVE_STATUS_UPDATE_INTERVAL: '120'
+      DATABASE_POOL_SIZE: '8'
+      DATABASE_SQLITE_PRAGMA_CACHE_SIZE: '-2000'
+      DATABASE_SQLITE_PRAGMA_MMAP_SIZE: '0'
+      AUDIO_STT_ENGINE: openai
+      AUDIO_STT_OPENAI_API_BASE_URL: http://whisper-bridge:8080/v1
+      AUDIO_STT_OPENAI_API_KEY: local
+      AUDIO_STT_MODEL: whisper-1
+      CORS_ALLOW_ORIGIN: https://ai.${DOMAIN}
+      WEBUI_AUTH_COOKIE_SECURE: 'true'
+      WEBUI_SESSION_COOKIE_SECURE: 'true'
+      WEBUI_URL: https://ai.${DOMAIN}
+      ENABLE_OAUTH_SIGNUP: 'true'
+      ENABLE_OAUTH_PERSISTENT_CONFIG: 'false'
+      OAUTH_PROVIDER_NAME: Pocket ID
+      OPENID_PROVIDER_URL: https://id.${DOMAIN}/.well-known/openid-configuration
+      OAUTH_SCOPES: openid email profile
+      OPENID_REDIRECT_URI: https://ai.${DOMAIN}/oauth/oidc/callback
+      ENABLE_LOGIN_FORM: 'false'
+      ENABLE_SIGNUP: 'false'
+      DEFAULT_USER_ROLE: user
+    volumes:
+    - ${DOCKER_DATA_DIR}/open-webui:/app/backend/data
+    labels:
+      proxy.aliases: ${OPEN_WEBUI_HOSTNAME:-ai.${DOMAIN}}
+      proxy.#1: "port: 8080\nhomepage:\n  name: AI Chat\n  icon: '@selfhst/open-webui.svg'\n  description: Personal chat on the Assistant agent\n  category: AI\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - SETUID
+    - SETGID
+    profiles:
+    - open-webui
+    - all
+  whisper-bridge:
+    image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+    container_name: whisper-bridge
+    restart: unless-stopped
+    volumes:
+    - ./whisper-bridge.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      proxy.exclude: 'true'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - nc -z 127.0.0.1 8080
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    read_only: true
+    tmpfs:
+    - /var/cache/nginx
+    - /var/run
+    - /tmp
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - SETUID
+    - SETGID
+    - DAC_OVERRIDE
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    profiles:
+    - open-webui
+    - all
+

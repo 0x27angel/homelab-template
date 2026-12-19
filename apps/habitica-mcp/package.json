@@ -1,0 +1,8 @@
+{
+  "name": "habitica-mcp-image",
+  "private": true,
+  "description": "Build context for the habitica-mcp container: pins the upstream npm package and applies the x-client patch.",
+  "dependencies": {
+    "habitica-mcp-server": "0.0.5"
+  }
+}

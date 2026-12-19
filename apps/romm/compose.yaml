@@ -1,0 +1,96 @@
+services:
+  romm:
+    container_name: romm
+    image: rommapp/romm:5.5.2@sha256:2a25d29b01e74189b6d64565a9a71ca4c5bd578a2acf45abdc13477599da7076
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2048M
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      PUID: 1000
+      PGID: 1000
+      ROMM_BASE_URL: https://${ROMM_HOSTNAME:-retro.${DOMAIN}}
+      DB_HOST: romm-db
+      DB_NAME: romm
+      DB_USER: romm
+      HASHEOUS_API_ENABLED: 'true'
+      OIDC_ENABLED: 'true'
+      OIDC_PROVIDER: pocket-id
+      OIDC_SERVER_APPLICATION_URL: https://id.${DOMAIN}
+      OIDC_REDIRECT_URI: https://${ROMM_HOSTNAME:-retro.${DOMAIN}}/api/oauth/openid
+    volumes:
+    - /mnt/media/games:/romm/library
+    - ${DOCKER_DATA_DIR}/romm/assets:/romm/assets
+    - ${DOCKER_DATA_DIR}/romm/config:/romm/config
+    - ${DOCKER_DATA_DIR}/romm/resources:/romm/resources
+    - ${DOCKER_DATA_DIR}/romm/redis:/redis-data
+    depends_on:
+      romm-db:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8080/')" || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 300s
+    labels:
+      proxy.aliases: ${ROMM_HOSTNAME:-retro.${DOMAIN}}
+      proxy.wake_timeout: 120s
+      proxy.depends_on: romm-db:service_started
+      proxy.*: "port: 8080\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script>(function(){var W=\"Sign in using Pocket ID\";var R=/^(sign in with (pocket id|id)|login with (pocket[- ]id|openid)|sign in with oidc)$/i;function f(){if(!document.body)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var t=n.nodeValue.trim();if(t&&R.test(t)&&t!==W){n.nodeValue=n.nodeValue.replace(t,W);}}}if(location.pathname.indexOf(\"/login\")===0){if(document.readyState!==\"loading\"){f();}else{document.addEventListener(\"DOMContentLoaded\",f);}new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true,characterData:true});}})();</script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: RomM\n  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/romm.svg\n  description: Retro game library\n  category: Media\n"
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    tmpfs:
+    - /tmp
+    profiles:
+    - romm
+    - all
+  romm-db:
+    container_name: romm-db
+    image: mariadb:13.1.2@sha256:b7738e01f283ab4d79d96777a587bb8dc2ad057554a11231e7c8d363a5892e6d
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      MARIADB_DATABASE: romm
+      MARIADB_USER: romm
+      MARIADB_AUTO_UPGRADE: '1'
+    volumes:
+    - ${DOCKER_DATA_DIR}/romm/mysql:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD
+      - healthcheck.sh
+      - --connect
+      - --innodb_initialized
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - romm
+    - all
+

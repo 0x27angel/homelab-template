@@ -1,0 +1,34 @@
+services:
+  gokapi:
+    image: f0rc3/gokapi:v2.2.4@sha256:43cd93b9e1f02d760923f67f6e74e1c4d4a9cccb9b08fa42ad60770333f231eb
+    container_name: gokapi
+    restart: unless-stopped
+    user: 1000:1000
+    environment:
+      TZ: ${TZ}
+      GOKAPI_USE_CLOUDFLARE: 'true'
+      GOKAPI_LOG_STDOUT: 'true'
+      GOKAPI_CHUNK_SIZE_MB: '45'
+      TMPDIR: /app/data/tmp
+    volumes:
+    - ${DOCKER_DATA_DIR}/gokapi/data:/app/data
+    - ${DOCKER_DATA_DIR}/gokapi/config:/app/config
+    expose:
+    - 53842
+    labels:
+      proxy.aliases: ${GOKAPI_HOSTNAME:-file.${DOMAIN}}
+      proxy.#1: "port: 53842\nhomepage:\n  name: Gokapi\n  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/gokapi.png\n  description: Share files by link\n  category: Tools\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -fsS -o /dev/null http://127.0.0.1:53842/ || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - gokapi
+    - all
+

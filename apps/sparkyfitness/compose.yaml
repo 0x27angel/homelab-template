@@ -1,0 +1,230 @@
+services:
+  sparkyfitness-db:
+    image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+    container_name: sparkyfitness-db
+    restart: unless-stopped
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    read_only: true
+    tmpfs:
+    - /tmp:size=128M
+    - /run/postgresql:size=16M
+    - /var/run/postgresql:size=16M
+    security_opt:
+    - no-new-privileges:true
+    environment:
+      POSTGRES_DB: ${SPARKY_FITNESS_DB_NAME}
+      POSTGRES_USER: ${SPARKY_FITNESS_DB_USER}
+      POSTGRES_PASSWORD: ${SPARKY_FITNESS_DB_PASSWORD}
+      PUID: 1000
+      PGID: 1000
+    volumes:
+    - ${DOCKER_DATA_DIR}/sparkyfitness/db:/var/lib/postgresql
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U ${SPARKY_FITNESS_DB_USER} -d ${SPARKY_FITNESS_DB_NAME}
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    profiles:
+    - sparkyfitness
+    - all
+  sparkyfitness-server:
+    image: codewithcj/sparkyfitness_server:latest@sha256:d37fcac4d0d44c212b9bfacabaf53f502adda7c9a28a2c4941c066df7a0778e7
+    container_name: sparkyfitness-server
+    restart: unless-stopped
+    user: 1000:1000
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp:size=128M
+    - /app/SparkyFitnessServer/temp_uploads:uid=1000,gid=1000,size=128M
+    - /app/SparkyFitnessServer/base:uid=1000,gid=1000,size=256M
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: proxy
+    depends_on:
+      sparkyfitness-db:
+        condition: service_healthy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      SPARKY_FITNESS_LOG_LEVEL: ${SPARKY_FITNESS_LOG_LEVEL:-ERROR}
+      ALLOW_PRIVATE_NETWORK_CORS: ${ALLOW_PRIVATE_NETWORK_CORS:-true}
+      SPARKY_FITNESS_EXTRA_TRUSTED_ORIGINS: ${SPARKY_FITNESS_EXTRA_TRUSTED_ORIGINS:-}
+      SPARKY_FITNESS_PUBLIC_API_DOCS: ${SPARKY_FITNESS_PUBLIC_API_DOCS:-false}
+      SPARKY_FITNESS_DB_USER: ${SPARKY_FITNESS_DB_USER}
+      SPARKY_FITNESS_DB_HOST: sparkyfitness-db
+      SPARKY_FITNESS_DB_NAME: ${SPARKY_FITNESS_DB_NAME}
+      SPARKY_FITNESS_APP_DB_USER: ${SPARKY_FITNESS_APP_DB_USER}
+      SPARKY_FITNESS_DB_PORT: 5432
+      SPARKY_FITNESS_FRONTEND_URL: ${SPARKY_FITNESS_FRONTEND_URL}
+      SPARKY_FITNESS_DISABLE_SIGNUP: ${SPARKY_FITNESS_DISABLE_SIGNUP:-false}
+      SPARKY_FITNESS_ADMIN_EMAIL: ${SPARKY_FITNESS_ADMIN_EMAIL}
+      SPARKY_FITNESS_FORCE_EMAIL_LOGIN: ${SPARKY_FITNESS_FORCE_EMAIL_LOGIN:-false}
+      SPARKY_FITNESS_DISABLE_EMAIL_LOGIN: ${SPARKY_FITNESS_DISABLE_EMAIL_LOGIN:-false}
+      SPARKY_FITNESS_EMAIL_HOST: ${SPARKY_FITNESS_EMAIL_HOST:-}
+      SPARKY_FITNESS_EMAIL_PORT: ${SPARKY_FITNESS_EMAIL_PORT:-}
+      SPARKY_FITNESS_EMAIL_SECURE: ${SPARKY_FITNESS_EMAIL_SECURE:-}
+      SPARKY_FITNESS_EMAIL_USER: ${SPARKY_FITNESS_EMAIL_USER:-}
+      SPARKY_FITNESS_EMAIL_PASS: ${SPARKY_FITNESS_EMAIL_PASS:-}
+      SPARKY_FITNESS_EMAIL_FROM: ${SPARKY_FITNESS_EMAIL_FROM:-}
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ}
+      GARMIN_MICROSERVICE_URL: http://sparkyfitness-garmin:8000
+    volumes:
+    - ${DOCKER_DATA_DIR}/sparkyfitness/backup:/app/SparkyFitnessServer/backup
+    - ${DOCKER_DATA_DIR}/sparkyfitness/uploads:/app/SparkyFitnessServer/uploads
+    expose:
+    - 3010
+    ports:
+    - 127.0.0.1:3010:3010
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:3010/api/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    profiles:
+    - sparkyfitness
+    - all
+  sparkyfitness-frontend:
+    image: codewithcj/sparkyfitness:latest@sha256:092090994d27c968d4d5ea7808f8d566aa9c323508b564f0bd4762720b358979
+    container_name: sparkyfitness-frontend
+    restart: unless-stopped
+    user: 1000:1000
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    read_only: true
+    tmpfs:
+    - /tmp:size=64M
+    - /var/cache/nginx:uid=1000,gid=1000,size=64M
+    - /run:uid=1000,gid=1000,size=16M
+    - /etc/nginx/conf.d:uid=1000,gid=1000,size=1M
+    security_opt:
+    - no-new-privileges:true
+    depends_on:
+      sparkyfitness-server:
+        condition: service_started
+    environment:
+      SPARKY_FITNESS_FRONTEND_URL: ${SPARKY_FITNESS_FRONTEND_URL}
+      SPARKY_FITNESS_SERVER_HOST: sparkyfitness-server
+      SPARKY_FITNESS_SERVER_PORT: 3010
+      PUID: 1000
+      PGID: 1000
+    expose:
+    - 8080
+    labels:
+      proxy.aliases: ${SPARKYFITNESS_HOSTNAME:-fit.${DOMAIN}}
+      proxy.wake_timeout: 120s
+      proxy.depends_on: sparkyfitness-server:service_started
+      proxy.fit.port: '8080'
+      proxy.fit.middlewares.oidc.allowed_groups: admin
+      proxy.#1: "port: 8080\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: SparkyFitness\n  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/sparkyfitness.png\n  description: Fitness and nutrition tracker\n  category: Home\n"
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://127.0.0.1:8080/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    profiles:
+    - sparkyfitness
+    - all
+  sparkyfitness-mcp:
+    image: codewithcj/sparkyfitness_mcp:v0.17.2@sha256:904d785d4ea6b62984840e3bb73f4e5e5d952b6e1fc383f6cba0a45e6bfcc204
+    container_name: sparkyfitness-mcp
+    restart: unless-stopped
+    user: 1000:1000
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp:size=64M
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: true
+      proxy.#1.healthcheck.disable: 'true'
+    depends_on:
+      sparkyfitness-db:
+        condition: service_healthy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      MCP_TRANSPORT: http
+      SPARKY_FITNESS_MCP_PORT: 3001
+      SPARKY_FITNESS_SERVER_HOST: sparkyfitness-server
+      SPARKY_FITNESS_DB_USER: ${SPARKY_FITNESS_DB_USER}
+      SPARKY_FITNESS_DB_HOST: sparkyfitness-db
+      SPARKY_FITNESS_DB_NAME: ${SPARKY_FITNESS_DB_NAME}
+      SPARKY_FITNESS_APP_DB_USER: ${SPARKY_FITNESS_APP_DB_USER}
+      SPARKY_FITNESS_DB_PORT: 5432
+      ALLOW_PRIVATE_NETWORK_CORS: ${ALLOW_PRIVATE_NETWORK_CORS:-true}
+      PUID: 1000
+      PGID: 1000
+    expose:
+    - 3001
+    ports:
+    - 127.0.0.1:3001:3001
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO /dev/null http://localhost:3001/health || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    profiles:
+    - sparkyfitness
+    - all
+  sparkyfitness-garmin:
+    image: codewithcj/sparkyfitness_garmin:v1.13.2@sha256:c3f316e56b7330f18bc42dab722101c220b0266d5df3864ed5d2af6e7de83919
+    container_name: sparkyfitness-garmin
+    restart: unless-stopped
+    user: 1000:1000
+    cap_drop:
+    - ALL
+    read_only: true
+    tmpfs:
+    - /tmp:size=128M
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: true
+    expose:
+    - 8000
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:8000/docs > /dev/null || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    profiles:
+    - sparkyfitness
+    - all
+

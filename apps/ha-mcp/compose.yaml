@@ -1,0 +1,35 @@
+services:
+  ha-mcp:
+    image: ghcr.io/homeassistant-ai/ha-mcp:9.5.0@sha256:ac52bdc92f4b4c88f5aff85f5e1660860823d3486147f82b6726ea9b9d06cbe6
+    container_name: ha-mcp-server
+    labels:
+      proxy.exclude: 'true'
+    restart: unless-stopped
+    command:
+    - ha-mcp-web
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - ha-mcp-data:/home/mcpuser/.ha-mcp
+    ports:
+    - 127.0.0.1:8086:8086
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - "import urllib.request as u, urllib.error as e; req=u.Request('http://127.0.0.1:8086/mcp', data=b'{}', headers={'Content-Type':'application/json','Accept':'application/json, text/event-stream'})\ntry:\n u.urlopen(req, timeout=5)\nexcept e.HTTPError as ex:\n raise SystemExit(0 if ex.code in (200,400,405) else 1)\nexcept Exception:\n raise SystemExit(1)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    profiles:
+    - ha-mcp
+    - all
+volumes:
+  ha-mcp-data:
+    name: ha-mcp-data
+

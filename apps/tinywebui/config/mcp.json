@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tinysearch": {
+      "url": "http://tinysearch:8000/mcp",
+      "transport": "http"
+    }
+  }
+}

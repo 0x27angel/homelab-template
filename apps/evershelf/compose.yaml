@@ -1,0 +1,53 @@
+services:
+  evershelf:
+    image: ghcr.io/dadaloop82/evershelf@sha256:5dadfc30bc76a412260373b3ccebb8b3ad2081b06ca6dea967dda11def94120d
+    container_name: evershelf
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      TZ: ${TZ}
+    volumes:
+    - ${DOCKER_DATA_DIR}/evershelf:/var/www/html/data
+    - ./.env:/var/www/html/.env:ro
+    - ./htaccess:/var/www/html/.htaccess:ro
+    ports:
+    - 127.0.0.1:8091:80
+    labels:
+      proxy.exclude: true
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://127.0.0.1:80/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - evershelf
+    - all
+  evershelf-mcp:
+    build: ./mcp-server
+    container_name: evershelf-mcp
+    restart: unless-stopped
+    environment:
+      EVERSHELF_URL: http://evershelf:80
+      EVERSHELF_TOKEN: ${API_TOKEN:-}
+      MCP_HTTP_TOKEN: ${API_TOKEN:-}
+      TZ: ${TZ}
+    ports:
+    - 127.0.0.1:8092:8787
+    labels:
+      proxy.exclude: true
+    security_opt:
+    - no-new-privileges:true
+    depends_on:
+    - evershelf
+    profiles:
+    - evershelf
+    - all
+

@@ -1,0 +1,16 @@
+# AppSec config that loads ONLY the scoped OIDC exclusions (owner/homelab#199).
+# In this CrowdSec version an appsec-config carries no seclang of its own: the rules
+# live in appsec-rules/local/oidc-arg-exclusions and are pulled in via inband/outofband.
+#
+# Both lists are required: this deployment runs CRS as the OUT-OF-BAND rule set
+# (`crowdsecurity/crs` => outofband_rules), which is what mints the WAF alerts, while
+# `crowdsecurity/combined` supplies the in-band vpatch/generic blocking. A ctl rule has
+# to be registered in the same runner whose transaction it wants to modify, so the same
+# exclusion file is loaded into both.
+# It must be listed FIRST in acquis.yaml so its phase-1 ctl rules run before CRS.
+name: local/oidc-exclusions
+default_remediation: ban
+inband_rules:
+  - local/oidc-arg-exclusions
+outofband_rules:
+  - local/oidc-arg-exclusions

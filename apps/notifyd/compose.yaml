@@ -1,0 +1,47 @@
+services:
+  notifyd:
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    container_name: notifyd
+    command:
+    - python
+    - -u
+    - /app/notifyd.py
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    tmpfs:
+    - /tmp
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      TZ: ${TZ}
+      NTFY_URL: http://ntfy:80
+      STATE_DB: /data/notifyd.db
+      CRITICAL_TOPIC: homelab-critical
+      DIGEST_TOPIC: homelab-digest
+      CRITICAL_CAP: '6'
+      DIGEST_ITEMS: '20'
+      PYTHONDONTWRITEBYTECODE: '1'
+    volumes:
+    - ./notifyd.py:/app/notifyd.py:ro
+    - ${DOCKER_DATA_DIR}/notifyd:/data
+    - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/live', timeout=3)
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    profiles:
+    - notifyd
+    - all
+

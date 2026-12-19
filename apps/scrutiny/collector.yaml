@@ -1,0 +1,19 @@
+# Scrutiny collector config — device-type overrides.
+# Tracked in git and mounted read-only at /opt/scrutiny/config/collector.yaml, the same
+# pattern scrutiny.yaml uses, so a rebuild from the repo restores the collection path.
+#
+# WHY: smartctl --scan can classify the USB-attached backup disk as a bare SCSI device
+# ("/dev/sdb -d scsi"), which reads NO SMART data at all — the collector then registers a
+# phantom record (smart_support:false, no temp/hours) while the real ATA record freezes at
+# its last reading. Observed 2026-09-25: the good record stalled at 11061 h and a new empty
+# one appeared, while `smartctl -d sat /dev/sdb` read PASSED / 37C / 11126 h the whole time.
+# The JMicron bridge (152d) answers ATA pass-through, so pin the type instead of trusting
+# the scan. The collector loads this file on every run (it logs "Loading configuration
+# file:"); without it, "No configuration file found at ... Using Defaults.".
+# Reference: https://github.com/AnalogJ/scrutiny/issues/45 (type override), issue #618 (scan
+# misdetection). Runbook: docs/runbooks/scrutiny.md
+version: 1
+
+devices:
+  - device: /dev/sdb
+    type: 'sat'

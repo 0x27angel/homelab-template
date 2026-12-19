@@ -1,0 +1,11 @@
+# Build context: ./app is a vendored clone (gitignored) pinned in the Dockerfile.
+app/.git
+app/node_modules
+app/dist
+app/.cache
+app/.github
+app/.husky
+app/.env
+app/.env.*
+.env
+.env.*

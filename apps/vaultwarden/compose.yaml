@@ -1,0 +1,40 @@
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+    container_name: vaultwarden
+    restart: unless-stopped
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      DOMAIN: https://${VAULTWARDEN_HOSTNAME:-vw.${DOMAIN}}
+      INVITATIONS_ALLOWED: 'false'
+      SHOW_PASSWORD_HINT: 'false'
+      SIGNUPS_ALLOWED: 'false'
+    volumes:
+    - ${DOCKER_DATA_DIR}/vaultwarden/:/data/
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -sf http://localhost:80/alive || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    labels:
+      proxy.aliases: ${VAULTWARDEN_HOSTNAME:-vw.${DOMAIN}}
+      proxy.#1: "port: 80\nhomepage:\n  name: Vaultwarden\n  icon: '@selfhst/vaultwarden-light.svg'\n  description: Password & secret manager\n  category: Home\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    cap_drop:
+    - ALL
+    cap_add:
+    - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - vaultwarden
+    - all
+

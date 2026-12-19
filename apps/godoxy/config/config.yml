@@ -1,0 +1,20 @@
+# GoDoxy — TLS edge + OIDC gate for this template.
+# ${VAR} placeholders are read from the godoxy container environment (.env).
+match_domains:
+  - ${DOMAIN}
+
+autocert:
+  domains:
+    - "*.${DOMAIN}"
+  email: ${ACME_EMAIL}
+  provider: cloudflare
+  options:
+    auth_token: ${CF_DNS_API_TOKEN}
+
+providers:
+  docker:
+    local: unix:///var/run/docker.sock
+
+entrypoint:
+  middlewares:
+    - use: CloudflareRealIP

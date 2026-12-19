@@ -1,0 +1,25 @@
+# DBHub — read-only MCP gateway to the homelab Postgres fleet
+# Credentials injected via .sops.env ${VAR} interpolation. Read-only enforced per tool.
+
+[[sources]]
+id = "bookorbit"
+type = "postgres"
+host = "bookorbit-db"
+port = 5432
+database = "${BOOKORBIT_POSTGRES_DB}"
+user = "${BOOKORBIT_POSTGRES_USER}"
+password = "${BOOKORBIT_POSTGRES_PASSWORD}"
+connection_timeout = 10
+
+# NOTE: the `scanopy` source was permanently retired 2026-08-18 (stack purged; its
+# source/tool blocks were removed here so dbhub can initialize). The
+# `matrix_synapse` source was retired 2026-12-14 with the Matrix stack. dbhub
+# intentionally runs with the 1 source above. Re-adding a source requires
+# explicit approval — see docs/runbooks/mcp-dbhub.md.
+
+# ── read-only enforcement per tool ────────────────────────────────────────
+[[tools]]
+name = "execute_sql"
+source = "bookorbit"
+readonly = true
+max_rows = 500

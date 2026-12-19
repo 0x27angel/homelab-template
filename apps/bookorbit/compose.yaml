@@ -1,0 +1,80 @@
+services:
+  bookorbit-db:
+    container_name: bookorbit-db
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: bookorbit
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+    - ${DOCKER_DATA_DIR}/bookorbit/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U bookorbit -d bookorbit
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - bookorbit
+    - all
+  bookorbit-app:
+    container_name: bookorbit-app
+    image: ghcr.io/bookorbit/bookorbit:3.12.0@sha256:c0f918854cfe3c19f2e7f0480e38ddadb0a577d182c902ecc7f0dffc0e634a92
+    restart: unless-stopped
+    init: true
+    env_file:
+    - path: .env
+      required: false
+    ports:
+    - 127.0.0.1:13000:3000
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      POSTGRES_HOST: bookorbit-db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: bookorbit
+      JWT_SECRET: ${JWT_SECRET}
+      SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN}
+      APP_URL: https://${BOOKORBIT_HOSTNAME:-orbit.${DOMAIN}}
+      CLIENT_URL: https://${BOOKORBIT_HOSTNAME:-orbit.${DOMAIN}}
+      OIDC_ALLOW_LOCAL_ISSUERS: 'true'
+      BOOK_DOCK_PATH: /mnt/media/books/ingest
+      PUID: 1000
+      PGID: 1000
+      NODE_MAX_OLD_SPACE_SIZE: 2048
+    depends_on:
+      bookorbit-db:
+        condition: service_started
+    volumes:
+    - /mnt/media/books/library:/books
+    - /mnt/media:/mnt/media
+    - ${DOCKER_DATA_DIR}/bookorbit/app:/data
+    labels:
+      proxy.aliases: ${BOOKORBIT_HOSTNAME:-orbit.${DOMAIN}}
+      proxy.wake_timeout: 120s
+      proxy.depends_on: bookorbit-db:service_started
+      proxy.#1: "port: 3000\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000017\" data-domains=\"orbit.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script> <script>(function(){var W=\"Sign in using Pocket ID\";var R=/^(sign in with (pocket id|id)|login with (pocket[- ]id|openid)|sign in with oidc)$/i;function f(){if(!document.body)return;var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode())){var t=n.nodeValue.trim();if(t&&R.test(t)&&t!==W){n.nodeValue=n.nodeValue.replace(t,W);}}}if(location.pathname.indexOf(\"/login\")===0){if(document.readyState!==\"loading\"){f();}else{document.addEventListener(\"DOMContentLoaded\",f);}new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true,characterData:true});}})();</script>\n  modifyresponse:\n    set_headers:\n      Cache-Control: no-cache, must-revalidate\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: BookOrbit\n  icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/svg/bookorbit.svg\n  description: E-book library & reader\n  category: Media\n"
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETGID
+    - SETUID
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    profiles:
+    - bookorbit
+    - all
+

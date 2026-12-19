@@ -1,0 +1,37 @@
+services:
+  dbhub:
+    image: bytebase/dbhub:2.2.0@sha256:8008f0a15dd468748cc766f5ecb02f7e60003e7a82b26c21959622d436cd49e8
+    container_name: dbhub
+    restart: unless-stopped
+    command:
+    - --transport
+    - http
+    - --port
+    - '8002'
+    - --config
+    - /app/dbhub.toml
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - ./dbhub.toml:/app/dbhub.toml:ro
+    labels:
+    - proxy.exclude=true
+    ports:
+    - 127.0.0.1:8002:8002
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD
+      - node
+      - -e
+      - fetch('http://127.0.0.1:8002/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    profiles:
+    - dbhub
+    - all
+

@@ -1,0 +1,356 @@
+services:
+  aircraft-helper:
+    container_name: glance-aircraft-helper
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - OBS_LAT=${OBS_LAT:-51.5074}
+    - OBS_LON=${OBS_LON:--0.1278}
+    - OBS_ALT_M=${OBS_ALT_M:-20}
+    - WINDOW_BEARING_MIN=${WINDOW_BEARING_MIN:-110}
+    - WINDOW_BEARING_MAX=${WINDOW_BEARING_MAX:-180}
+    - MIN_ELEVATION_DEG=${MIN_ELEVATION_DEG:-1}
+    - MAX_DISTANCE_KM=${MAX_DISTANCE_KM:-80}
+    - MIN_ALT_FT=${MIN_ALT_FT:-500}
+    - QUERY_RADIUS_NM=${QUERY_RADIUS_NM:-45}
+    - FEEDS=${FEEDS:-airplanes.live,opensky}
+    - STATES_CACHE_S=${STATES_CACHE_S:-10}
+    - ROUTES_CACHE_S=${ROUTES_CACHE_S:-3600}
+    - OPEN_SKY_RESERVE=${OPEN_SKY_RESERVE:-60}
+    - OPEN_SKY_SOFT=${OPEN_SKY_SOFT:-200}
+    - OPEN_SKY_BACKOFF=${OPEN_SKY_BACKOFF:-2}
+    - OPEN_SKY_BBOX=${OPEN_SKY_BBOX:-}
+    - HTTP_PORT=8787
+    volumes:
+    - ./aircraft_helper.py:/app/aircraft_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - ./liveries.json:/app/liveries.json:ro
+    - ./unknown-operators.log:/app/unknown-operators.log
+    command:
+    - python
+    - /app/aircraft_helper.py
+    expose:
+    - 8787
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8787/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  aircraft-helper-work:
+    container_name: glance-aircraft-helper-work
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - OBS_LAT=${OBS_LAT:-51.5074}
+    - OBS_LON=${OBS_LON:--0.1278}
+    - OBS_ALT_M=${OBS_ALT_M:-20}
+    - WINDOW_BEARING_MIN=${WINDOW_BEARING_MIN:-0}
+    - WINDOW_BEARING_MAX=${WINDOW_BEARING_MAX:-360}
+    - MIN_ELEVATION_DEG=1
+    - MAX_DISTANCE_KM=80
+    - MIN_ALT_FT=500
+    - QUERY_RADIUS_NM=45
+    - FEEDS=airplanes.live,opensky
+    - STATES_CACHE_S=10
+    - ROUTES_CACHE_S=3600
+    - OPEN_SKY_RESERVE=60
+    - OPEN_SKY_SOFT=200
+    - OPEN_SKY_BACKOFF=2
+    - OPEN_SKY_BBOX=
+    - HTTP_PORT=8792
+    volumes:
+    - ./aircraft_helper.py:/app/aircraft_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - ./liveries.json:/app/liveries.json:ro
+    - ./unknown-operators-work.log:/app/unknown-operators.log
+    command:
+    - python
+    - /app/aircraft_helper.py
+    expose:
+    - 8792
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8792/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  bus-helper:
+    container_name: glance-bus-helper
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - HTTP_PORT=8788
+    - ROUTE_SHORT_NAME=${ROUTE_SHORT_NAME:-}
+    - STOP_POLES=${STOP_POLES:-}
+    - POLL_INTERVAL_S=30
+    volumes:
+    - ./bus_helper.py:/app/bus_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - /etc/localtime:/etc/localtime:ro
+    command:
+    - python
+    - /app/bus_helper.py
+    expose:
+    - 8788
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8788/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  reddit-helper:
+    container_name: glance-reddit-helper
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - HTTP_PORT=8789
+    - PER_SUB=6
+    - SUMMARY_MAX=420
+    - FETCH_CACHE_S=900
+    volumes:
+    - ./reddit_helper.py:/app/reddit_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - /etc/localtime:/etc/localtime:ro
+    command:
+    - python
+    - /app/reddit_helper.py
+    expose:
+    - 8789
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8789/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  ship-helper:
+    container_name: glance-ship-helper
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - HTTP_PORT=8790
+    - VESSELAPI_API_KEY=${VESSELAPI_API_KEY:-}
+    - OBS_LAT=${OBS_LAT:-51.5074}
+    - OBS_LON=${OBS_LON:--0.1278}
+    - WINDOW_BEARING_MIN=${WINDOW_BEARING_MIN:-110}
+    - WINDOW_BEARING_MAX=${WINDOW_BEARING_MAX:-210}
+    - MAX_DISTANCE_KM=${MAX_DISTANCE_KM:-6}
+    - QUERY_RADIUS_M=${QUERY_RADIUS_M:-8000}
+    - POLL_INTERVAL_S=${POLL_INTERVAL_S:-900}
+    - ENRICH_CACHE_S=${ENRICH_CACHE_S:-1800}
+    - SHOW_HARBOUR_CRAFT=${SHOW_HARBOUR_CRAFT:-false}
+    - DRAUGHT_TREND_M=${DRAUGHT_TREND_M:-0.3}
+    - STALE_MIN=${STALE_MIN:-20}
+    - QUERY_WINDOW_H=${QUERY_WINDOW_H:-4}
+    - WATCHLIST_H=${WATCHLIST_H:-6}
+    - GRACE_MOORED_H=${GRACE_MOORED_H:-6}
+    - GRACE_UNDERWAY_H=${GRACE_UNDERWAY_H:-1}
+    - ENRICH_DAILY_LIMIT=${ENRICH_DAILY_LIMIT:-1}
+    - ENRICH_ETA=${ENRICH_ETA:-false}
+    - QUOTA_THROTTLE_AT=${QUOTA_THROTTLE_AT:-5}
+    - QUOTA_THROTTLE_S=${QUOTA_THROTTLE_S:-259200}
+    - VESSELAPI_RESERVE=${VESSELAPI_RESERVE:-10}
+    - AISSTREAM_TTL_S=${AISSTREAM_TTL_S:-1200}
+    - AISSTREAM_BOX_DEG=${AISSTREAM_BOX_DEG:-0.035}
+    - EXTRA_VESSELS=${EXTRA_VESSELS:-}
+    - DPWORLD_CACHE_H=${DPWORLD_CACHE_H:-12}
+    - ALONGSIDE_SOG_MAX=${ALONGSIDE_SOG_MAX:-1.0}
+    - HISTORY_DIR=/data
+    - HISTORY_DAYS=${HISTORY_DAYS:-3}
+    volumes:
+    - ./ship_helper.py:/app/ship_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - ${DOCKER_DATA_DIR}/glance-ship:/data
+    - /etc/localtime:/etc/localtime:ro
+    command:
+    - python
+    - /app/ship_helper.py
+    expose:
+    - 8790
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8790/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  mtg-helper:
+    container_name: glance-mtg-helper
+    image: python:3.12-alpine@sha256:e064671ca452259bab50e8e2c7bd896e39e9a343bb06ca25234adf6fe18d0fc7
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    env_file:
+    - path: .env
+      required: false
+    environment:
+    - HTTP_PORT=8791
+    - FIRECRAWL_URL=http://firecrawl-api:3002
+    - SCHEDULE_CACHE_S=43200
+    - SCHEDULE_MAX=10
+    volumes:
+    - ./mtg_helper.py:/app/mtg_helper.py:ro
+    - ./helper_common.py:/app/helper_common.py:ro
+    - /etc/localtime:/etc/localtime:ro
+    command:
+    - python
+    - /app/mtg_helper.py
+    expose:
+    - 8791
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8791/healthz >/dev/null 2>&1 || exit 1
+      interval: 60s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    labels:
+      proxy.exclude: 'true'
+      proxy.#1.healthcheck.disable: 'true'
+    profiles:
+    - glance
+    - all
+  glance:
+    image: glanceapp/glance:v0.8.8@sha256:4d7445bc7971836858ffddee5d7501f1efbabb6e694a45b1dde1a789bb1943bb
+    container_name: glance
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp
+    - /run
+    environment: {}
+    env_file:
+    - path: .env
+      required: false
+    volumes:
+    - ./config:/app/config
+    - /etc/localtime:/etc/localtime:ro
+    expose:
+    - 8080
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1 || exit 1
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    labels:
+      proxy.aliases: ${GLANCE_HOSTNAME:-glance.${DOMAIN}}
+      proxy.#1: "port: 8080\nhomepage:\n  name: Glance\n  icon: '@selfhst/glance.svg'\n  description: Homelab dashboard\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    profiles:
+    - glance
+    - all
+

@@ -1,0 +1,177 @@
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
+    container_name: immich-server
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    tmpfs:
+    - /tmp
+    - /var/run
+    depends_on:
+      immich-db:
+        condition: service_started
+      immich-redis:
+        condition: service_started
+      immich-machine-learning:
+        condition: service_started
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+    volumes:
+    - /mnt/media/photos:/data
+    - ${DOCKER_DATA_DIR}/immich/server-cache:/cache
+    - /etc/localtime:/etc/localtime:ro
+    healthcheck:
+      test:
+      - CMD
+      - /usr/bin/curl
+      - -sf
+      - http://127.0.0.1:2283/api/server/ping
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    labels:
+      proxy.aliases: ${IMMICH_HOSTNAME:-photos.${DOMAIN}}
+      proxy.wake_timeout: 120s
+      proxy.depends_on: immich-machine-learning:service_started,immich-db:service_started,immich-redis:service_started
+      proxy.#1: "port: 2283\nmiddlewares:\n  modify_html:\n    target: head\n    html: <script defer src=\"https://stats.${DOMAIN}/script.js\" data-website-id=\"00000000-0000-4000-8000-000000000032\" data-domains=\"photos.${DOMAIN}\" data-exclude-search=\"true\" data-exclude-hash=\"true\"></script>\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Immich\n  icon: '@selfhst/immich.svg'\n  description: Photo & video backup\n  category: Home\n"
+    networks:
+    - immich_internal
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - immich
+    - all
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.0@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    tmpfs:
+    - /tmp
+    labels:
+      proxy.exclude: 'true'
+    environment:
+      REDIS_HOSTNAME: immich-redis
+      DB_HOSTNAME: immich-db
+      IMMICH_WEB_URL: http://immich-server:2283
+      MACHINE_LEARNING_PORT: 3003
+    volumes:
+    - ${DOCKER_DATA_DIR}/immich/model-cache:/cache
+    healthcheck:
+      test:
+      - CMD
+      - /opt/venv/bin/python3
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:3003/')
+      interval: 30s
+      timeout: 30s
+      retries: 3
+      start_period: 60s
+    networks:
+    - immich_internal
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - immich
+    - all
+  immich-redis:
+    image: docker.io/valkey/valkey:9@sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056
+    container_name: immich-redis
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    tmpfs:
+    - /tmp
+    - /data
+    labels:
+      proxy.exclude: proxy
+    healthcheck:
+      test: redis-cli ping || exit 1
+    networks:
+    - immich_internal
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - immich
+    - all
+  immich-db:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade@sha256:7b4d976b9e08176b2f7263e3b22f1d0cb9407d71686bf1c58a79a1728156e26d
+    container_name: immich-db
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+    - ALL
+    cap_add:
+    - CHOWN
+    - DAC_OVERRIDE
+    - FOWNER
+    - SETUID
+    - SETGID
+    tmpfs:
+    - /tmp
+    - /run/postgresql
+    - /var/run/postgresql
+    - /etc/postgresql
+    labels:
+      proxy.exclude: proxy
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      POSTGRES_DB: immich
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+    - ${DOCKER_DATA_DIR}/immich/db:/var/lib/postgresql/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U ${DB_USERNAME} -d immich
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+    - immich_internal
+    security_opt:
+    - no-new-privileges:true
+    profiles:
+    - immich
+    - all
+networks:
+  immich_internal:
+    driver: bridge
+

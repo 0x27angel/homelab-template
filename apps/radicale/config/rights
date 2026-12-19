@@ -1,0 +1,37 @@
+# Radicale rights. FIRST MATCHING RULE WINS - order is the policy.
+#
+# Permissions (Radicale 3.8):
+#   R/W = the collection itself (loop/principal listing, creating a home)
+#   r/w = calendar and addressbook collections and their items
+#   d   = deny deleting a collection (permit_delete_collection is true by default)
+#   o   = deny overwriting a collection (permit_overwrite_collection is true by default)
+#
+# Anonymous users match nothing (".+" needs at least one character) and get no
+# rights, so every request without valid credentials is rejected.
+
+# Root: enough to let clients discover the current-user-principal.
+[root]
+user: .+
+collection:
+permissions: R
+
+# Every authenticated user owns their own home collection.
+[principal]
+user: .+
+collection: {user}
+permissions: RW
+
+# ...and everything under it. {user} is the authenticated user's own name.
+[own-calendars]
+user: .+
+collection: {user}(/.*)?
+permissions: rw
+
+# Shared calendar for agent accounts. It lives under the example `owner` home so
+# a client logged in as owner can discover it (clients list only their own home).
+# Agents may read/write items but not delete or overwrite the collection.
+# Replace the example user names and collection path with your own accounts.
+[agents-shared]
+user: agent
+collection: owner/shared(/.*)?
+permissions: rwdo

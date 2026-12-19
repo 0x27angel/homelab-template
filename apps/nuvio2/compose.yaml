@@ -1,0 +1,159 @@
+services:
+  nuvioweb:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NUVIO_BUILD_COMMIT: 2ce199e8bbaf1720516a3a124f1e993c28add268
+    image: nuvio2-web:alpha-2ce199e
+    container_name: nuvio2-web
+    restart: unless-stopped
+    depends_on:
+      trakt-auth-bridge:
+        condition: service_started
+      mdblist-bridge:
+        condition: service_started
+      debrid-api-bridge:
+        condition: service_started
+      external-return-bridge:
+        condition: service_started
+      transcode-bridge:
+        condition: service_started
+    environment:
+      TZ: ${TZ}
+      NUVIO_SUPABASE_URL: ${NUVIO_SUPABASE_URL:-}
+      NUVIO_SUPABASE_ANON_KEY: ${NUVIO_SUPABASE_ANON_KEY:-}
+      NUVIO_SUPABASE_FALLBACK_URL: ${NUVIO_SUPABASE_FALLBACK_URL:-}
+      YOUTUBE_PROXY_URL: youtube-proxy.html
+      INTRODB_API_URL: /api/introdb/
+      PROBE_MODE: 'off'
+      REMUX_MODE: 'off'
+      TRANSCODE_MODE: none
+    expose:
+    - 80
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -q --spider http://127.0.0.1/ || exit 1
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    cap_drop:
+    - ALL
+    cap_add:
+    - NET_BIND_SERVICE
+    - CHOWN
+    - DAC_OVERRIDE
+    - SETGID
+    - SETUID
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.aliases: ${NUVIO2_HOSTNAME:-nuvio2.${DOMAIN}}
+      proxy.#1: "port: 80\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n    scopes: openid,profile,email,groups\nhomepage:\n  name: Nuvio Web trial\n  description: Nuvio PWA client (alphasquare fork)\n  category: Streaming\n"
+    profiles:
+    - nuvio2
+    - all
+  trakt-auth-bridge:
+    image: ghcr.io/alphasquare404/nuvioweb-trakt-auth-bridge:latest@sha256:4a49932c3115465739c4ff7337a486a96bd283a71f4b0a1ce073aba47d1752a8
+    container_name: nuvio2-trakt-bridge
+    restart: unless-stopped
+    environment:
+      TRAKT_CLIENT_ID: ${TRAKT_CLIENT_ID:-}
+      TRAKT_CLIENT_SECRET: ${TRAKT_CLIENT_SECRET:-}
+      TRAKT_REDIRECT_URI: ${TRAKT_REDIRECT_URI:-urn:ietf:wg:oauth:2.0:oob}
+    expose:
+    - 8080
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - nuvio2
+    - all
+  mdblist-bridge:
+    image: ghcr.io/alphasquare404/nuvioweb-mdblist-bridge:latest@sha256:59fc1763f2329ed1f2ac926122ec71e0413ece4eb73671fd57bee2a325f96c80
+    container_name: nuvio2-mdblist-bridge
+    restart: unless-stopped
+    environment:
+      MDBLIST_CLIENT_ID: ${MDBLIST_CLIENT_ID:-}
+    expose:
+    - 8080
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - nuvio2
+    - all
+  debrid-api-bridge:
+    image: ghcr.io/alphasquare404/nuvioweb-debrid-api-bridge:latest@sha256:0dcfec4354789eff993d88fd782c4bb54d6344d34980e0a63cf7d0ce4cbdc88a
+    container_name: nuvio2-debrid-bridge
+    restart: unless-stopped
+    environment:
+      NUVIO_SUPABASE_URL: ${NUVIO_SUPABASE_URL:-}
+      NUVIO_SUPABASE_ANON_KEY: ${NUVIO_SUPABASE_ANON_KEY:-}
+      MEDIA_URL_HOST_RESOLVE_ENABLED: 'false'
+    expose:
+    - 8080
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - nuvio2
+    - all
+  external-return-bridge:
+    image: ghcr.io/alphasquare404/nuvioweb-external-return-bridge:latest@sha256:6bef3c15c1f0fd4e2e1a48557c68b6a8f917d3f0477663503a185c0bc5e1c399
+    container_name: nuvio2-external-return-bridge
+    restart: unless-stopped
+    environment:
+      NUVIO_WEB_PUSH_PUBLIC_KEY: ${NUVIO_WEB_PUSH_PUBLIC_KEY:-}
+      NUVIO_WEB_PUSH_PRIVATE_KEY: ${NUVIO_WEB_PUSH_PRIVATE_KEY:-}
+      NUVIO_WEB_PUSH_SUBJECT: ${NUVIO_WEB_PUSH_SUBJECT:-}
+    expose:
+    - 8080
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - nuvio2
+    - all
+  transcode-bridge:
+    image: ghcr.io/alphasquare404/nuvioweb-transcode-bridge:latest@sha256:67d4cf5d5d5df6904d109ab700b65498a030ef874c8a54b8a1c85a8899030cd9
+    container_name: nuvio2-transcode-bridge
+    restart: unless-stopped
+    environment:
+      TRANSCODE_ACCESS: token
+      TRANSCODE_MODE: none
+      TRANSCODE_TOKEN: ${TRANSCODE_TOKEN:-}
+      TRANSCODE_TIMEOUT_MS: '3600000'
+      TRANSCODE_MAX_CONCURRENT: '1'
+      TRANSCODE_PER_IP_CONCURRENT: '1'
+      TRANSCODE_AUDIO_BITRATE: 192k
+    volumes:
+    - transcode-work:/tmp/nuvio-transcode
+    expose:
+    - 8080
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    labels:
+      proxy.exclude: 'true'
+    profiles:
+    - nuvio2
+    - all
+volumes:
+  transcode-work: null
+

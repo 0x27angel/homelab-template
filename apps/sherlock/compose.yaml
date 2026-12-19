@@ -1,0 +1,48 @@
+services:
+  sherlock:
+    build: .
+    image: sherlock-wrapper:0.16.2
+    container_name: sherlock
+    restart: unless-stopped
+    entrypoint:
+    - python3
+    - -u
+    - /app/app.py
+    environment:
+      TZ: ${TZ}
+      PORT: '8080'
+      DATA_DIR: /data
+    volumes:
+    - ./app.py:/app/app.py:ro
+    - ${DOCKER_DATA_DIR}/sherlock:/data
+    read_only: true
+    tmpfs:
+    - /tmp
+    user: 1000:1000
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/healthz')
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    expose:
+    - 8080
+    labels:
+      proxy.aliases: ${SHERLOCK_HOSTNAME:-sherlock.${DOMAIN}}
+      proxy.#1: "port: 8080\nmiddlewares:\n  oidc:\n    allowed_groups: admin\nhomepage:\n  name: Sherlock\n  description: Username search across 400+ social networks\n  category: Tools\n"
+    profiles:
+    - sherlock
+    - all
+

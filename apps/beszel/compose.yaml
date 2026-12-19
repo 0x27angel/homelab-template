@@ -1,0 +1,68 @@
+services:
+  beszel:
+    image: henrygd/beszel:0.21.2@sha256:b0be90bd4aee2993fde763032a5098ce4386fba43cfe5031ec017b8d9e8c97a2
+    container_name: beszel
+    restart: unless-stopped
+    user: 1000:1000
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp:size=64M
+    environment:
+    - APP_URL=https://${BESZEL_HOSTNAME:-beszel.${DOMAIN}}
+    ports:
+    - 127.0.0.1:8090:8090
+    volumes:
+    - ${DOCKER_DATA_DIR}/beszel:/beszel_data
+    healthcheck:
+      test:
+      - CMD
+      - /beszel
+      - health
+      - --url
+      - http://localhost:8090
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    labels:
+      proxy.aliases: ${BESZEL_HOSTNAME:-beszel.${DOMAIN}}
+      proxy.#1: "port: 8090\nhomepage:\n  name: Beszel\n  icon: '@selfhst/beszel.svg'\n  description: Server monitoring\n  category: Infrastructure\nmiddlewares:\n  oidc:\n    allowed_groups: admin\n"
+    profiles:
+    - beszel
+    - all
+  beszel-agent:
+    image: henrygd/beszel-agent:0.21.2@sha256:343254226ae57a5cc6f8c23c755b1464730aba2abc7043116a2e222711ec6e1a
+    container_name: beszel-agent
+    labels:
+      proxy.exclude: 'true'
+    restart: unless-stopped
+    healthcheck:
+      test:
+      - CMD
+      - /agent
+      - health
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    network_mode: host
+    volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+    - ${DOCKER_DATA_DIR}/beszel-agent:/var/lib/beszel-agent
+    - /mnt/media/:/media:ro
+    env_file:
+    - path: .env
+      required: false
+    environment:
+      LISTEN: 45876
+      KEY: ${BESZEL_KEY:-}
+      HUB_URL: http://127.0.0.1:8090
+      LOG_LEVEL: info
+    profiles:
+    - beszel
+    - all
+
