@@ -37,7 +37,7 @@
 | Arr Stack | VPN-routed download, torrent, and indexer stack anchored by Gluetun | `arr` | active |
 | Audiobookshelf | Audiobook and podcast library server | `audiobookshelf` | active |
 | Bookorbit | Book tracking and reading management service | `bookorbit` | active |
-| Books | Book and audiobook tracking/ingest stack | `books` | active |
+| Shelfmark | Book and audiobook tracking/ingest stack | `books` | active |
 | Haven | Self-hosted private chat (Discord alternative) at chat.example.com | `haven` | active |
 | Immich | Photo and video backup service with Postgres, Redis, and machine-learning sidecar | `immich` | active |
 | Nuvio Web trial (alphasquare) | Alphasquare NuvioWeb PWA client (browser + five same-origin bridges) as a trial instance beside nuvio.example.com; server-side media relays disabled | `nuvio2` | experimental |
