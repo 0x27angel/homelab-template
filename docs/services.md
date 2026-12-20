@@ -54,7 +54,7 @@
 | HA-MCP | homeassistant-ai/ha-mcp | `ha-mcp` | active |
 | Habitica MCP | Habitica MCP server (stdio-only) for an agent profile - task and habit access over the Habitica API; the agent attaches per session via docker exec, with no network surface | `habitica-mcp` | active |
 | Hindsight | Self-hosted long-term memory for Hermes agents (knowledge graph + multi-strategy recall + reflect synthesis) | `hindsight` | active |
-| Llm | Local LLM inference and chat services | `llm` | active |
+| ik_llama.cpp | Local LLM inference and chat services | `llm` | active |
 | Monicahq MCP | MCP server (jimternet/monicahq-mcp) giving agents read/write access to classic Monica CRM via HTTP /mcp on 127.0.0.1:8085. 177 tools | `monicahq-mcp` | active |
 | Open WebUI | Personal multi-session chat front-end for the Assistant agent (Hermes OpenAI-compatible API) | `open-webui` | active |
 | Searxng | Private metasearch service | `searxng` | active |
