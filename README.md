@@ -1,7 +1,7 @@
 # homelab-template
 
 A container-first homelab template: **GoDoxy + Pocket ID OIDC** for ingress and
-single sign-on, plus **63 self-hosted app stacks** enabled one profile at a
+single sign-on, plus **58 self-hosted app stacks** enabled one profile at a
 time. Everything runs on plain **Docker Compose** and a single `.env` — no
 NixOS, no separate proxy, no cloud dependency beyond a domain and a DNS API
 token.
@@ -14,7 +14,7 @@ Inspired by the layout of
 
 - **Core profile** — GoDoxy (TLS via ACME DNS-01, routing from Docker labels,
   OIDC gate via Pocket ID) and Pocket ID (passkey SSO provider).
-- **63 app stacks / 117 services** — the catalogue is in
+- **58 app stacks / 112 services** — the catalogue is in
   [docs/services.md](docs/services.md). Each stack has `apps/<stack>/compose.yaml`,
   a `.env.example` and a README.
 - **One profile per stack** — `COMPOSE_PROFILES=core` is the default; add a
@@ -115,7 +115,7 @@ flags or set `COMPOSE_PROFILES=core,glance,...` in `.env`.
 | Profile | Contents |
 | --- | --- |
 | `core` (default) | GoDoxy, Pocket ID |
-| `<stack>` | that app stack (63 profiles; see [docs/services.md](docs/services.md)) |
+| `<stack>` | that app stack (58 profiles; see [docs/services.md](docs/services.md)) |
 | `all` | every service (useful for testing config) |
 
 ## Configuration

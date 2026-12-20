@@ -746,11 +746,6 @@ pages:
                 url: https://learn.example.com
                 icon: si:googleclassroom
                 hide: false
-              bg3dash:
-                name: BG3 Dash
-                url: https://bg3.example.com
-                icon: si:gamedeveloper
-                hide: false
               qbittorrent:
                 name: qBittorrent
                 url: https://qbt.example.com

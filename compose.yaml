@@ -1,12 +1,10 @@
 include:
   - apps/act-runner/compose.yaml
   - apps/actualbudget/compose.yaml
-  - apps/apex/compose.yaml
   - apps/arr/compose.yaml
   - apps/audiobookshelf/compose.yaml
   - apps/bentopdf/compose.yaml
   - apps/beszel/compose.yaml
-  - apps/bg3dash/compose.yaml
   - apps/bookorbit/compose.yaml
   - apps/books/compose.yaml
   - apps/cloudflared/compose.yaml
@@ -15,7 +13,6 @@ include:
   - apps/dockhand/compose.yaml
   - apps/dozzle/compose.yaml
   - apps/evershelf/compose.yaml
-  - apps/f2dash/compose.yaml
   - apps/filebrowser/compose.yaml
   - apps/firecrawl/compose.yaml
   - apps/forgejo/compose.yaml
@@ -28,7 +25,6 @@ include:
   - apps/hindsight/compose.yaml
   - apps/immich/compose.yaml
   - apps/karakeep/compose.yaml
-  - apps/lab/compose.yaml
   - apps/learn/compose.yaml
   - apps/lemmary/compose.yaml
   - apps/llm/compose.yaml
@@ -49,7 +45,6 @@ include:
   - apps/romm/compose.yaml
   - apps/scrutiny/compose.yaml
   - apps/searxng/compose.yaml
-  - apps/setup/compose.yaml
   - apps/sherlock/compose.yaml
   - apps/silverbullet/compose.yaml
   - apps/sparkyfitness/compose.yaml
