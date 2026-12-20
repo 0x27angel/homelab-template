@@ -69,7 +69,7 @@
 | Actualbudget | Personal finance and budgeting application | `actualbudget` | active |
 | Bentopdf | Browser-based PDF utility service | `bentopdf` | active |
 | Karakeep | Bookmark manager with AI tagging | `karakeep` | active |
-| Learn | Static host for self-hosted courses (Mermaid Diagrams, Super-Hermes) with OIDC auth | `learn` | active |
+| Learn | Static host for self-hosted courses with OIDC auth | `learn` | active |
 | Lemmary | Document storage with OCR, AI metadata extraction and AI-assisted search. Serves a paperless-ngx-compatible API | `lemmary` | active |
 | Memos | Self-hosted memo and note timeline (usememos/memos) | `memos` | active |
 | Papra | Minimalistic document archiving and management platform | `papra` | active |

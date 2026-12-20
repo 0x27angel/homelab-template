@@ -1,6 +1,6 @@
 # Learn
 
-Static host for self-hosted courses (Mermaid Diagrams, Super-Hermes) with OIDC auth.
+Static host for self-hosted courses with OIDC auth.
 
 - **Profile:** `learn`
 - **Category:** learning
